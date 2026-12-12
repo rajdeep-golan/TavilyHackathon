@@ -79,6 +79,25 @@ export function ensureApplyLink(
   return hit ? { applyUrl: hit.url, applyLabel: hit.label } : {};
 }
 
+/** Official homepages, used when the model leaves an agency url blank. */
+export const AGENCY_SITES: { match: RegExp; url: string }[] = [
+  { match: /construction and inspections|\bsdci\b/i, url: "https://www.seattle.gov/sdci" },
+  { match: /public health|king county/i, url: "https://kingcounty.gov/en/dept/dph/certificates-permits-licenses" },
+  { match: /fire/i, url: "https://www.seattle.gov/fire" },
+  { match: /city finance|license and tax|b&o|business licen/i, url: "https://www.seattle.gov/city-finance" },
+  { match: /public utilities|\bspu\b/i, url: "https://www.seattle.gov/utilities" },
+  { match: /transportation|\bsdot\b|street use/i, url: "https://www.seattle.gov/transportation" },
+  { match: /department of revenue|\bdor\b/i, url: "https://dor.wa.gov" },
+  { match: /labor and industries|\bl&i\b/i, url: "https://lni.wa.gov" },
+  { match: /liquor|cannabis|\blcb\b/i, url: "https://lcb.wa.gov" },
+  { match: /economic development|\boed\b/i, url: "https://www.seattle.gov/office-of-economic-development" },
+];
+
+export function agencySite(name: string, existing?: string): string | undefined {
+  if (existing && /^https?:\/\//.test(existing)) return existing;
+  return AGENCY_SITES.find((a) => a.match.test(name))?.url;
+}
+
 /* ------------------------------------------------------------------ */
 /* Neighborhood agent — runs in PARALLEL with the permit pipeline      */
 /* ------------------------------------------------------------------ */

@@ -132,6 +132,8 @@ Run after every phase — do not advance on an unverified phase.
 - [x] Apply-now links on every step and claimable item
 - [x] Second agent (Neighborhood) running in parallel
 - [x] Voice input parsed into both concept and address by Claude
+- [x] Follow-up chat (/api/chat) with Tavily exposed to Claude as a real tool
+- [x] Tabbed report sections; currency symbols; agency website links
 - [ ] Demo rehearsed
 
 ## Remaining tasks
@@ -148,5 +150,8 @@ Run after every phase — do not advance on an unverified phase.
 - **Microphone is blocked in the Claude desktop Browser pane.** Voice input works in
   real Chrome/Edge; demo there. Typing works everywhere and is the primary path.
 - Full run is ~110-135s. Narrate the pipeline (see `docs/DEMO.md`) and pre-warm once.
-- Three Claude calls per run: planner, report synthesiser, neighborhood agent.
-  A fourth (`/api/parse-speech`) runs only when voice is used.
+- Claude calls: planner, report synthesiser, neighborhood agent (parallel).
+  `/api/parse-speech` runs only on voice input. `/api/chat` runs per follow-up
+  question and may call Tavily itself via tool use (max 3 turns).
+- `/api/chat` is stateless: the client posts the report and the last 12 messages
+  back each time, so there is no session store to keep in sync.

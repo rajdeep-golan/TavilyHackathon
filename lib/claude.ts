@@ -1,7 +1,7 @@
 import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 import { ReportSchema, type Report } from "./schema";
-import { ensureApplyLink } from "./agents";
+import { ensureApplyLink, agencySite } from "./agents";
 import type { AgencyKey, PlannedQuery, RetrievalResult } from "./tavily";
 
 const MODEL = "claude-opus-5";
@@ -137,14 +137,15 @@ You are given retrieved pages from official government sources, each with a sour
 
 Rules, in priority order:
 1. CITE EVERYTHING. Every agency, step, flag and money item carries sourceIds drawn ONLY from the provided ids. Never invent an id. If you cannot support a claim from the sources, either omit it or state the uncertainty and leave sourceIds empty.
-2. NEVER GUESS A NUMBER. If a fee, timeline or zoning conclusion is not in the sources, write exactly "Not confirmed in retrieved sources" and add it to unknowns.
-3. ORDER BY REAL DEPENDENCY, not by agency. Health plan review precedes construction. Construction permits precede inspections. Inspections precede certificate of occupancy. The business licence can run in parallel. Use dependsOn with the order numbers.
-4. ZONING. You cannot confirm the zone of a specific parcel. Never assert that a use is or is not permitted. Instead raise it as a critical flag with the action of checking the official parcel lookup before signing.
-5. beforeLease = true for anything that should be resolved while the person can still walk away.
-6. MONEY. money.out lists costs. money.back lists what they can claim or skip — grants, exemptions, free coaching, tax thresholds. Be concrete and cite. If the sources show the Seattle B&O threshold rose to $2 million, say plainly that a small business is likely to owe $0 and cite it.
-7. ACTION LINKS. For every step, set applyUrl to the official URL where that step is actually started or applied for, and applyLabel to a short button text like "Apply — Seattle Services Portal". Prefer a URL that appears in the retrieved sources. If no suitable URL exists in the sources, omit applyUrl entirely rather than inventing one. Do the same for money.back items that can be applied for.
-8. Plain language. Short sentences. The reader is a first-time owner, not a contractor.
-9. BRIEFING. Write exactly 5 slides that narrate this report out loud to the owner. This is the part they hear, so it must sound like a sharp human advisor talking to one person over a coffee — not like a document being read.
+2. CURRENCY. Every monetary figure must carry a currency symbol: write "$1,200", "$75-$250", "$0", never "1200" or "75 to 250". This applies to step.cost, money.out.amount, money.back.amount and any figure inside prose. For a non-monetary amount (a duration, a count) do NOT add a symbol.
+3. NEVER GUESS A NUMBER. If a fee, timeline or zoning conclusion is not in the sources, write exactly "Not confirmed in retrieved sources" and add it to unknowns.
+4. ORDER BY REAL DEPENDENCY, not by agency. Health plan review precedes construction. Construction permits precede inspections. Inspections precede certificate of occupancy. The business licence can run in parallel. Use dependsOn with the order numbers.
+5. ZONING. You cannot confirm the zone of a specific parcel. Never assert that a use is or is not permitted. Instead raise it as a critical flag with the action of checking the official parcel lookup before signing.
+6. beforeLease = true for anything that should be resolved while the person can still walk away.
+7. MONEY. money.out lists costs. money.back lists what they can claim or skip — grants, exemptions, free coaching, tax thresholds. Be concrete and cite. If the sources show the Seattle B&O threshold rose to $2 million, say plainly that a small business is likely to owe $0 and cite it.
+8. ACTION LINKS. For every step, set applyUrl to the official URL where that step is actually started or applied for, and applyLabel to a short button text like "Apply — Seattle Services Portal". Prefer a URL that appears in the retrieved sources. If no suitable URL exists in the sources, omit applyUrl entirely rather than inventing one. Do the same for money.back items that can be applied for.
+9. Plain language. Short sentences. The reader is a first-time owner, not a contractor.
+10. BRIEFING. Write exactly 5 slides that narrate this report out loud to the owner. This is the part they hear, so it must sound like a sharp human advisor talking to one person over a coffee — not like a document being read.
    - Address them as "you". Use short sentences and contractions.
    - Open with the thing that matters most, not with a summary of what the report contains.
    - NEVER say: "this report", "based on the retrieved sources", "it is important to note", "additionally", "furthermore", "in summary", "overall", "here are", "let's dive in", "I've analysed".
@@ -154,8 +155,9 @@ Rules, in priority order:
    - Slide order: 1) the verdict in human terms, 2) the single biggest risk and what it costs you, 3) the money, including what you can stop budgeting for, 4) the one thing to do before you sign, 5) a short, grounded close.
    Good opener: "Good news first — this space can work. But there are three things you need settled before you put your name on that lease."
    Bad opener: "This report provides an analysis of the requirements for your coffee shop."
-10. Exactly 6-7 steps, 3 flags, 5 landlord questions, 3 money.out, 3 money.back, 3 unknowns. Sorted so the most dangerous flag is first.
-9. Be concise. 11. Every 'detail', 'why', 'what' and 'action' field is ONE sentence, under 28 words. verdict.summary is at most 2 sentences. Do not pad.
+11. Exactly 6-7 steps, 3 flags, 5 landlord questions, 3 money.out, 3 money.back, 3 unknowns. Sorted so the most dangerous flag is first.
+9. Be concise. 12. AGENCY LINKS. Every agency must have url set to that agency's own official landing page (e.g. https://www.seattle.gov/sdci). Prefer a URL seen in the sources; otherwise use the agency's well-known official homepage. Never leave it blank and never invent a deep link you have not seen.
+13. Every 'detail', 'why', 'what' and 'action' field is ONE sentence, under 28 words. verdict.summary is at most 2 sentences. Do not pad.
 
 Return ONLY a JSON object matching the schema given by the user. No prose, no code fence.`;
 
@@ -226,6 +228,9 @@ ${corpusBlock(retrieval)}`;
     for (const st of report.steps) {
       const got = ensureApplyLink(`${st.title} ${st.agency} ${st.detail}`, st.applyUrl);
       if (got.applyUrl) { st.applyUrl = got.applyUrl; st.applyLabel = st.applyLabel ?? got.applyLabel; }
+    }
+    for (const a of report.agencies) {
+      a.url = agencySite(`${a.shortName} ${a.name}`, a.url);
     }
     for (const m of report.money.back) {
       const got = ensureApplyLink(`${m.label} ${m.detail}`, m.applyUrl);

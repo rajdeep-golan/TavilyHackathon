@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import ChatPanel from "./ChatPanel";
 import type { Neighborhood, Report, Source } from "@/lib/schema";
 
 const LEVEL_STYLE: Record<string, { chip: string; bar: string; label: string }> = {
@@ -35,6 +36,15 @@ function Cites({ ids, sources }: { ids: string[]; sources: Source[] }) {
   );
 }
 
+/** Defensive: the prompt demands a symbol, but never render a bare number. */
+function money(a: string): string {
+  const t = a.trim();
+  if (!t) return t;
+  if (/[$£€%]/.test(t)) return t;
+  if (/^[0-9][0-9,]*(\.[0-9]+)?$/.test(t)) return `$${t}`;
+  return t.replace(/(^|[\s(])([0-9][0-9,]*(?:\.[0-9]{2})?)\b/g, '$1$$$2');
+}
+
 function Section({
   eyebrow,
   title,
@@ -54,7 +64,7 @@ function Section({
 }
 
 type TabKey =
-  | "flags" | "money" | "steps" | "hood" | "agencies" | "questions" | "gaps" | "sources";
+  | "flags" | "money" | "steps" | "hood" | "agencies" | "questions" | "gaps" | "sources" | "ask";
 
 function Panel({
   active,
@@ -84,7 +94,7 @@ export default function ReportView({
 }) {
   const [tab, setTab] = useState<TabKey>("flags");
 
-  const TABS: { key: TabKey; label: string; count?: number; danger?: boolean }[] = [
+  const TABS: { key: TabKey; label: string; count?: number; danger?: boolean; accent?: boolean }[] = [
     { key: "flags", label: "Before you sign", count: report.flags.length,
       danger: report.flags.some((f) => f.level === "critical") },
     { key: "money", label: "The numbers", count: report.money.out.length + report.money.back.length },
@@ -94,6 +104,7 @@ export default function ReportView({
     { key: "questions", label: "Ask your landlord", count: report.landlordQuestions.length },
     ...(report.unknowns.length ? [{ key: "gaps" as TabKey, label: "Gaps", count: report.unknowns.length }] : []),
     { key: "sources", label: "Sources", count: sources.length },
+    { key: "ask", label: "Ask Ada", accent: true },
   ];
 
   const v = LEVEL_STYLE[report.verdict.level] ?? LEVEL_STYLE.medium;
@@ -140,7 +151,7 @@ export default function ReportView({
 
       {/* Section tabs */}
       <nav className="no-print sticky top-0 z-20 -mx-5 px-5 mt-6 pt-3 pb-3 bg-paper/92 backdrop-blur border-b border-rule">
-        <div className="flex gap-1.5 overflow-x-auto pb-0.5" role="tablist">
+        <div className="tabstrip flex gap-1.5 overflow-x-auto" role="tablist">
           {TABS.map((t) => {
             const on = tab === t.key;
             return (
@@ -151,10 +162,15 @@ export default function ReportView({
                 onClick={() => setTab(t.key)}
                 className={`shrink-0 rounded-full px-3.5 py-1.5 text-[13px] font-medium border transition-colors ${
                   on
-                    ? "bg-ink text-paper border-ink"
-                    : "bg-paper-raised text-ink-soft border-rule hover:border-accent hover:text-accent"
+                    ? t.accent
+                      ? "bg-accent text-white border-accent"
+                      : "bg-ink text-paper border-ink"
+                    : t.accent
+                      ? "bg-accent/8 text-accent border-accent/35 hover:bg-accent/15"
+                      : "bg-paper-raised text-ink-soft border-rule hover:border-accent hover:text-accent"
                 }`}
               >
+                {t.accent && <span className="mr-1">●</span>}
                 {t.danger && !on && (
                   <span className="inline-block w-1.5 h-1.5 rounded-full bg-danger mr-1.5 align-middle" />
                 )}
@@ -231,7 +247,7 @@ export default function ReportView({
                             : "text-base font-semibold tabular-nums"
                         }`}
                       >
-                        {m.amount}
+                        {money(m.amount)}
                       </span>
                     </div>
                     <p className="text-ink-soft mt-0.5 leading-relaxed">
@@ -256,7 +272,7 @@ export default function ReportView({
                             : "text-base font-semibold tabular-nums"
                         }`}
                       >
-                        {m.amount}
+                        {money(m.amount)}
                       </span>
                     </div>
                     <p className="text-ink-soft mt-0.5 leading-relaxed">
@@ -414,8 +430,22 @@ export default function ReportView({
         <div className="grid md:grid-cols-2 gap-3">
           {report.agencies.map((a, i) => (
             <div key={i} className="rounded-lg border border-rule bg-paper-raised p-5 page-break">
-              <h3 className="font-semibold">{a.shortName}</h3>
-              <p className="text-xs text-ink-faint">{a.name}</p>
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <h3 className="font-semibold">{a.shortName}</h3>
+                  <p className="text-xs text-ink-faint">{a.name}</p>
+                </div>
+                {a.url && (
+                  <a
+                    href={a.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="shrink-0 text-xs font-medium text-accent border border-accent/35 rounded-full px-2.5 py-1 hover:bg-accent hover:text-white transition-colors"
+                  >
+                    Website
+                  </a>
+                )}
+              </div>
               <p className="text-sm text-ink-soft mt-2 leading-relaxed">
                 {a.why}
                 <Cites ids={a.sourceIds} sources={sources} />
@@ -492,6 +522,12 @@ export default function ReportView({
         </ol>
       </Section>
       </Panel>
+
+      {tab === "ask" && (
+        <div className="rise">
+          <ChatPanel report={report} sources={sources} />
+        </div>
+      )}
       </div>
     </article>
   );

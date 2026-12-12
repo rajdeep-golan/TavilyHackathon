@@ -97,3 +97,12 @@ body {
   a[href]::after { content: " (" attr(href) ")"; font-size: 0.6rem; color: #666; }
   .page-break { break-inside: avoid; }
 }
+
+/* Tab strip: scrollable without a scrollbar sitting over the tabs. */
+.tabstrip {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.tabstrip::-webkit-scrollbar {
+  display: none;
+}
