@@ -64,7 +64,7 @@ function Section({
 }
 
 type TabKey =
-  | "flags" | "money" | "steps" | "hood" | "agencies" | "questions" | "gaps" | "sources" | "ask";
+  | "flags" | "money" | "steps" | "hood" | "agencies" | "questions" | "gaps" | "sources";
 
 function Panel({
   active,
@@ -93,8 +93,9 @@ export default function ReportView({
   hoodSources?: Source[];
 }) {
   const [tab, setTab] = useState<TabKey>("flags");
+  const [asking, setAsking] = useState(false);
 
-  const TABS: { key: TabKey; label: string; count?: number; danger?: boolean; accent?: boolean }[] = [
+  const TABS: { key: TabKey; label: string; count?: number; danger?: boolean }[] = [
     { key: "flags", label: "Before you sign", count: report.flags.length,
       danger: report.flags.some((f) => f.level === "critical") },
     { key: "money", label: "The numbers", count: report.money.out.length + report.money.back.length },
@@ -104,7 +105,6 @@ export default function ReportView({
     { key: "questions", label: "Ask your landlord", count: report.landlordQuestions.length },
     ...(report.unknowns.length ? [{ key: "gaps" as TabKey, label: "Gaps", count: report.unknowns.length }] : []),
     { key: "sources", label: "Sources", count: sources.length },
-    { key: "ask", label: "Ask Ada", accent: true },
   ];
 
   const v = LEVEL_STYLE[report.verdict.level] ?? LEVEL_STYLE.medium;
@@ -149,6 +149,34 @@ export default function ReportView({
         </div>
       </div>
 
+      {/* Ask Ada — promoted above the tabs, not buried in them */}
+      <div className="no-print mt-6 rounded-xl border border-accent/30 bg-accent/[0.06] p-4 flex items-center gap-4 flex-wrap">
+        <div className="min-w-0 flex-1">
+          <p className="font-semibold text-[15px] text-ink">Questions about any of this?</p>
+          <p className="text-[13px] text-ink-soft mt-0.5">
+            Ada has the whole report — and can search official sources for anything it
+            doesn&apos;t cover.
+          </p>
+        </div>
+        <button
+          onClick={() => setAsking((v) => !v)}
+          aria-expanded={asking}
+          className={`shrink-0 rounded-lg px-5 py-2.5 text-sm font-medium transition-colors ${
+            asking
+              ? "bg-ink text-paper hover:opacity-90"
+              : "bg-accent text-white hover:opacity-90"
+          }`}
+        >
+          {asking ? "Hide chat" : "Ask Ada →"}
+        </button>
+      </div>
+
+      {asking && (
+        <div className="mt-3 rise">
+          <ChatPanel report={report} sources={sources} />
+        </div>
+      )}
+
       {/* Section tabs */}
       <nav className="no-print sticky top-0 z-20 -mx-5 px-5 mt-6 pt-3 pb-3 bg-paper/92 backdrop-blur border-b border-rule">
         <div className="tabstrip flex gap-1.5 overflow-x-auto" role="tablist">
@@ -162,15 +190,10 @@ export default function ReportView({
                 onClick={() => setTab(t.key)}
                 className={`shrink-0 rounded-full px-3.5 py-1.5 text-[13px] font-medium border transition-colors ${
                   on
-                    ? t.accent
-                      ? "bg-accent text-white border-accent"
-                      : "bg-ink text-paper border-ink"
-                    : t.accent
-                      ? "bg-accent/8 text-accent border-accent/35 hover:bg-accent/15"
-                      : "bg-paper-raised text-ink-soft border-rule hover:border-accent hover:text-accent"
+                    ? "bg-ink text-paper border-ink"
+                    : "bg-paper-raised text-ink-soft border-rule hover:border-accent hover:text-accent"
                 }`}
               >
-                {t.accent && <span className="mr-1">●</span>}
                 {t.danger && !on && (
                   <span className="inline-block w-1.5 h-1.5 rounded-full bg-danger mr-1.5 align-middle" />
                 )}
@@ -523,11 +546,6 @@ export default function ReportView({
       </Section>
       </Panel>
 
-      {tab === "ask" && (
-        <div className="rise">
-          <ChatPanel report={report} sources={sources} />
-        </div>
-      )}
       </div>
     </article>
   );
