@@ -56,6 +56,9 @@ export default function VoiceIntake({
   const [typed, setTyped] = useState("");
   const recRef = useRef<RecognitionLike | null>(null);
   const finalRef = useRef("");
+  const silenceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const capRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [settling, setSettling] = useState(false);
 
   useEffect(() => {
     warmVoices();
@@ -78,6 +81,16 @@ export default function VoiceIntake({
   useEffect(() => {
     if (concept || address) setShowWelcome(false);
   }, [concept, address]);
+
+  const clearTimers = useCallback(() => {
+    if (silenceRef.current) clearTimeout(silenceRef.current);
+    if (capRef.current) clearTimeout(capRef.current);
+    silenceRef.current = null;
+    capRef.current = null;
+    setSettling(false);
+  }, []);
+
+  useEffect(() => () => clearTimers(), [clearTimers]);
 
   const greet = useCallback(() => {
     setGreeted(true);
@@ -115,6 +128,7 @@ export default function VoiceIntake({
     setShowWelcome(false);
 
     if (listening) {
+      clearTimers();
       recRef.current?.stop();
       return;
     }
@@ -130,6 +144,23 @@ export default function VoiceIntake({
     finalRef.current = "";
     setHeard("");
 
+    // Auto-stop once they stop talking, so nobody has to click to finish.
+    const SILENCE_MS = 1600;
+    const MAX_MS = 45000;
+
+    const armSilence = () => {
+      if (silenceRef.current) clearTimeout(silenceRef.current);
+      setSettling(false);
+      silenceRef.current = setTimeout(() => {
+        setSettling(true);
+        try {
+          rec.stop();
+        } catch {
+          /* already stopping */
+        }
+      }, SILENCE_MS);
+    };
+
     rec.onresult = (e) => {
       let interim = "";
       let final = "";
@@ -141,13 +172,27 @@ export default function VoiceIntake({
       }
       finalRef.current = final;
       setHeard((final + interim).trim());
+      armSilence(); // every new word pushes the deadline back
     };
-    rec.onerror = () => setListening(false);
+    rec.onerror = () => {
+      clearTimers();
+      setListening(false);
+    };
     rec.onend = () => {
+      clearTimers();
       setListening(false);
       const t = (finalRef.current || heard).trim();
       if (t) void parse(t);
     };
+
+    armSilence();
+    capRef.current = setTimeout(() => {
+      try {
+        rec.stop();
+      } catch {
+        /* already stopped */
+      }
+    }, MAX_MS);
 
     try {
       rec.start();
@@ -155,7 +200,7 @@ export default function VoiceIntake({
     } catch {
       setListening(false);
     }
-  }, [listening, running, heard, parse]);
+  }, [listening, running, heard, parse, clearTimers]);
 
   const mode: AdaMode = listening
     ? "listening"
@@ -167,8 +212,10 @@ export default function VoiceIntake({
           ? "welcoming"
           : "idle";
 
-  const status = listening
-    ? "Listening — say what you want to open, and where"
+  const status = settling
+    ? "Got it — filling in your details…"
+    : listening
+      ? "Listening — just stop talking when you are done"
     : parsing
       ? "Sorting that into business and address…"
       : running
@@ -207,7 +254,8 @@ export default function VoiceIntake({
             ) : (
               <span className="text-ink-faint">
                 Try: “A fourteen hundred square foot coffee shop with a small kitchen at
-                4517 California Avenue Southwest.”
+                4517 California Avenue Southwest.” Say the business and the address in
+                one go — Ada splits them for you.
               </span>
             )}
           </p>
@@ -228,7 +276,7 @@ export default function VoiceIntake({
                 onClick={toggle}
                 className="text-xs font-medium text-danger hover:underline"
               >
-                ■ Stop and use this
+                ■ Done — use this now
               </button>
             )}
             {showWelcome && !greeted && (
