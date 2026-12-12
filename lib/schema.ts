@@ -32,6 +32,8 @@ export const StepSchema = z.object({
   cost: z.string().describe("Fee or 'Not confirmed in retrieved sources'"),
   timeline: z.string(),
   beforeLease: z.boolean().describe("true if this should be resolved before signing"),
+  applyUrl: z.string().optional().describe("Official URL where this step is actually started"),
+  applyLabel: z.string().optional().describe("Button text, e.g. 'Apply on Seattle Services Portal'"),
   sourceIds: z.array(z.string()).default([]),
 });
 
@@ -49,6 +51,7 @@ export const MoneyItemSchema = z.object({
   amount: z.string(),
   detail: z.string(),
   caveat: z.string().optional(),
+  applyUrl: z.string().optional(),
   sourceIds: z.array(z.string()).default([]),
 });
 
@@ -73,8 +76,20 @@ export const ReportSchema = z.object({
 });
 export type Report = z.infer<typeof ReportSchema>;
 
+/** Output of the parallel Neighborhood agent. */
+export const NeighborhoodSchema = z.object({
+  area: z.string().describe("Neighborhood / business district name"),
+  summary: z.string(),
+  competitors: z.array(z.object({ name: z.string(), note: z.string() })).default([]),
+  signals: z.array(z.object({ label: z.string(), detail: z.string() })).default([]),
+  resources: z.array(z.object({ name: z.string(), what: z.string(), url: z.string() })).default([]),
+  sourceIds: z.array(z.string()).default([]),
+});
+export type Neighborhood = z.infer<typeof NeighborhoodSchema>;
+
 export type ProgressEvent =
   | { type: "phase"; phase: string; detail?: string }
   | { type: "sources"; count: number }
+  | { type: "neighborhood"; neighborhood: Neighborhood; sources: Source[] }
   | { type: "done"; report: Report; sources: Source[]; elapsedMs: number }
   | { type: "error"; message: string };

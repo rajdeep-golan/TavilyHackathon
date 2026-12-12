@@ -2,7 +2,8 @@
 
 import { useRef, useState } from "react";
 import ReportView from "@/components/ReportView";
-import type { ProgressEvent, Report, Source } from "@/lib/schema";
+import VoiceAvatar, { speak, stopSpeaking } from "@/components/VoiceAvatar";
+import type { Neighborhood, ProgressEvent, Report, Source } from "@/lib/schema";
 
 const PRESETS = [
   {
@@ -36,6 +37,10 @@ export default function Home() {
   const [report, setReport] = useState<Report | null>(null);
   const [sources, setSources] = useState<Source[]>([]);
   const [elapsed, setElapsed] = useState(0);
+  const [hood, setHood] = useState<Neighborhood | null>(null);
+  const [hoodSources, setHoodSources] = useState<Source[]>([]);
+  const [speaking, setSpeaking] = useState(false);
+  const [voiceOn, setVoiceOn] = useState(true);
   const resultRef = useRef<HTMLDivElement>(null);
 
   function applyPreset(p: (typeof PRESETS)[number]) {
@@ -53,6 +58,10 @@ export default function Home() {
     setReport(null);
     setSources([]);
     setPhases([]);
+    setHood(null);
+    setHoodSources([]);
+    stopSpeaking();
+    setSpeaking(false);
 
     try {
       const res = await fetch("/api/analyze", {
@@ -90,10 +99,23 @@ export default function Home() {
             setPhases((p) => [...p, ev.detail!]);
           } else if (ev.type === "sources") {
             setPhases((p) => [...p, `Retrieved ${ev.count} official pages`]);
+          } else if (ev.type === "neighborhood") {
+            setHood(ev.neighborhood);
+            setHoodSources(ev.sources);
+            setPhases((p) => [...p, `Neighborhood agent finished — ${ev.neighborhood.area}`]);
           } else if (ev.type === "done") {
             setReport(ev.report);
             setSources(ev.sources);
             setElapsed(ev.elapsedMs);
+            if (voiceOn) {
+              const r = ev.report;
+              const top = r.flags[0];
+              const line = `${r.verdict.headline}. ${r.verdict.summary}${
+                top ? ` The most urgent item: ${top.title}. ${top.action}` : ""
+              }`;
+              setSpeaking(true);
+              speak(line, () => setSpeaking(false));
+            }
             setTimeout(
               () => resultRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }),
               80
@@ -149,7 +171,18 @@ export default function Home() {
           ))}
         </div>
 
-        <label className="block">
+        <VoiceAvatar
+          mode={speaking ? "speaking" : running ? "thinking" : "idle"}
+          caption={
+            concept
+              ? concept.slice(0, 90)
+              : "Or type it below — voice is optional."
+          }
+          onTranscript={(t) => setConcept(t)}
+          disabled={running}
+        />
+
+        <label className="block mt-4">
           <span className="eyebrow text-ink-faint">What are you opening?</span>
           <textarea
             value={concept}
@@ -190,6 +223,19 @@ export default function Home() {
         >
           {running ? "Checking this space…" : "Check this space"}
         </button>
+
+        <label className="flex items-center justify-center gap-2 mt-3 cursor-pointer select-none">
+          <input
+            type="checkbox"
+            checked={voiceOn}
+            onChange={(e) => {
+              setVoiceOn(e.target.checked);
+              if (!e.target.checked) { stopSpeaking(); setSpeaking(false); }
+            }}
+            className="w-3.5 h-3.5 accent-accent"
+          />
+          <span className="text-xs text-ink-soft">Read the verdict aloud when it&apos;s ready</span>
+        </label>
 
         <p className="text-[11px] text-ink-faint mt-3 text-center">
           Live retrieval from seattle.gov, kingcounty.gov and wa.gov. Informational only — not legal
@@ -236,7 +282,15 @@ export default function Home() {
 
       {/* Report */}
       <div ref={resultRef} className="mt-10">
-        {report && <ReportView report={report} sources={sources} elapsedMs={elapsed} />}
+        {report && (
+          <ReportView
+            report={report}
+            sources={sources}
+            elapsedMs={elapsed}
+            neighborhood={hood}
+            hoodSources={hoodSources}
+          />
+        )}
       </div>
 
       {report && (

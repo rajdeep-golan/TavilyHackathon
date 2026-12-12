@@ -1,6 +1,7 @@
 import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 import { ReportSchema, type Report } from "./schema";
+import { ensureApplyLink } from "./agents";
 import type { AgencyKey, PlannedQuery, RetrievalResult } from "./tavily";
 
 const MODEL = "claude-opus-5";
@@ -141,9 +142,10 @@ Rules, in priority order:
 4. ZONING. You cannot confirm the zone of a specific parcel. Never assert that a use is or is not permitted. Instead raise it as a critical flag with the action of checking the official parcel lookup before signing.
 5. beforeLease = true for anything that should be resolved while the person can still walk away.
 6. MONEY. money.out lists costs. money.back lists what they can claim or skip — grants, exemptions, free coaching, tax thresholds. Be concrete and cite. If the sources show the Seattle B&O threshold rose to $2 million, say plainly that a small business is likely to owe $0 and cite it.
-7. Plain language. Short sentences. The reader is a first-time owner, not a contractor.
-8. Exactly 6-7 steps, 3 flags, 5 landlord questions, 3 money.out, 3 money.back, 3 unknowns. Sorted so the most dangerous flag is first.
-9. Be concise. Every 'detail', 'why', 'what' and 'action' field is ONE sentence, under 28 words. verdict.summary is at most 2 sentences. Do not pad.
+7. ACTION LINKS. For every step, set applyUrl to the official URL where that step is actually started or applied for, and applyLabel to a short button text like "Apply — Seattle Services Portal". Prefer a URL that appears in the retrieved sources. If no suitable URL exists in the sources, omit applyUrl entirely rather than inventing one. Do the same for money.back items that can be applied for.
+8. Plain language. Short sentences. The reader is a first-time owner, not a contractor.
+9. Exactly 6-7 steps, 3 flags, 5 landlord questions, 3 money.out, 3 money.back, 3 unknowns. Sorted so the most dangerous flag is first.
+9. Be concise. 10. Every 'detail', 'why', 'what' and 'action' field is ONE sentence, under 28 words. verdict.summary is at most 2 sentences. Do not pad.
 
 Return ONLY a JSON object matching the schema given by the user. No prose, no code fence.`;
 
@@ -152,10 +154,10 @@ const SCHEMA_HINT = `{
   "verdict": {"level":"critical|high|medium|low","headline":string,"summary":string},
   "triggers": string[],
   "agencies": [{"name":string,"shortName":string,"why":string,"what":string[],"url":string,"sourceIds":string[]}],
-  "steps": [{"order":number,"title":string,"agency":string,"detail":string,"dependsOn":number[],"cost":string,"timeline":string,"beforeLease":boolean,"sourceIds":string[]}],
+  "steps": [{"order":number,"title":string,"agency":string,"detail":string,"dependsOn":number[],"cost":string,"timeline":string,"beforeLease":boolean,"applyUrl":string,"applyLabel":string,"sourceIds":string[]}],
   "flags": [{"level":"critical|high|medium|low","title":string,"what":string,"why":string,"action":string,"sourceIds":string[]}],
   "money": {"out":[{"label":string,"amount":string,"detail":string,"caveat":string,"sourceIds":string[]}],
-            "back":[{"label":string,"amount":string,"detail":string,"caveat":string,"sourceIds":string[]}],
+            "back":[{"label":string,"amount":string,"detail":string,"caveat":string,"applyUrl":string,"sourceIds":string[]}],
             "note":string},
   "landlordQuestions": string[],
   "unknowns": string[]
@@ -209,7 +211,16 @@ ${corpusBlock(retrieval)}`;
       throw new Error("Model output was truncated before the JSON closed");
     }
     const raw = parseJson<unknown>(textOf(msg));
-    return ReportSchema.parse(raw);
+    const report = ReportSchema.parse(raw);
+    for (const st of report.steps) {
+      const got = ensureApplyLink(`${st.title} ${st.agency} ${st.detail}`, st.applyUrl);
+      if (got.applyUrl) { st.applyUrl = got.applyUrl; st.applyLabel = st.applyLabel ?? got.applyLabel; }
+    }
+    for (const m of report.money.back) {
+      const got = ensureApplyLink(`${m.label} ${m.detail}`, m.applyUrl);
+      if (got.applyUrl) m.applyUrl = got.applyUrl;
+    }
+    return report;
   };
 
   try {

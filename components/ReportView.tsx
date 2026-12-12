@@ -1,6 +1,6 @@
 "use client";
 
-import type { Report, Source } from "@/lib/schema";
+import type { Neighborhood, Report, Source } from "@/lib/schema";
 
 const LEVEL_STYLE: Record<string, { chip: string; bar: string; label: string }> = {
   critical: { chip: "bg-danger-soft text-danger", bar: "bg-danger", label: "Critical" },
@@ -56,10 +56,14 @@ export default function ReportView({
   report,
   sources,
   elapsedMs,
+  neighborhood,
+  hoodSources = [],
 }: {
   report: Report;
   sources: Source[];
   elapsedMs: number;
+  neighborhood?: Neighborhood | null;
+  hoodSources?: Source[];
 }) {
   const v = LEVEL_STYLE[report.verdict.level] ?? LEVEL_STYLE.medium;
   const retrieved = sources[0]?.retrievedAt
@@ -180,6 +184,16 @@ export default function ReportView({
                     {m.caveat && (
                       <p className="text-ink-faint text-xs mt-1 italic">{m.caveat}</p>
                     )}
+                    {m.applyUrl && (
+                      <a
+                        href={m.applyUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="no-print inline-block mt-1.5 text-xs font-medium text-gain hover:underline"
+                      >
+                        Claim this →
+                      </a>
+                    )}
                   </li>
                 ))}
               </ul>
@@ -231,11 +245,81 @@ export default function ReportView({
                     </span>
                   )}
                 </div>
+                {s.applyUrl && (
+                  <a
+                    href={s.applyUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="no-print inline-flex items-center gap-1.5 mt-3 rounded-md bg-accent text-white text-xs font-medium px-3 py-2 hover:opacity-90 transition-opacity"
+                  >
+                    {s.applyLabel ?? "Start this step"}
+                    <span aria-hidden>→</span>
+                  </a>
+                )}
               </div>
             </li>
           ))}
         </ol>
       </Section>
+
+      {/* Neighborhood agent */}
+      {neighborhood && (
+        <Section eyebrow="Second agent · the open web" title={`Trading on this block — ${neighborhood.area}`}>
+          <div className="rounded-lg border border-rule bg-paper-raised p-5">
+            <p className="text-sm text-ink-soft leading-relaxed">{neighborhood.summary}</p>
+
+            {neighborhood.signals.length > 0 && (
+              <div className="grid sm:grid-cols-3 gap-3 mt-4">
+                {neighborhood.signals.map((sg, i) => (
+                  <div key={i} className="rounded-md border border-rule p-3">
+                    <p className="eyebrow text-accent">{sg.label}</p>
+                    <p className="text-sm text-ink-soft mt-1 leading-snug">{sg.detail}</p>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {neighborhood.competitors.length > 0 && (
+              <div className="mt-5 pt-4 border-t border-rule">
+                <p className="eyebrow text-ink-faint mb-2">Similar businesses nearby</p>
+                <ul className="space-y-1.5">
+                  {neighborhood.competitors.map((c, i) => (
+                    <li key={i} className="text-sm flex gap-2">
+                      <span className="text-accent shrink-0">—</span>
+                      <span>
+                        <span className="font-medium">{c.name}</span>
+                        <span className="text-ink-soft"> · {c.note}</span>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {neighborhood.resources.length > 0 && (
+              <div className="mt-5 pt-4 border-t border-rule">
+                <p className="eyebrow text-ink-faint mb-2">Local support you can contact</p>
+                <ul className="space-y-1.5">
+                  {neighborhood.resources.map((r, i) => (
+                    <li key={i} className="text-sm">
+                      <a href={r.url} target="_blank" rel="noopener noreferrer" className="font-medium text-accent hover:underline">
+                        {r.name}
+                      </a>
+                      <span className="text-ink-soft"> · {r.what}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {hoodSources.length > 0 && (
+              <p className="text-[11px] text-ink-faint mt-4 pt-3 border-t border-rule">
+                Retrieved from {hoodSources.length} open-web sources by the Neighborhood agent, running in parallel with the Permit Path agent.
+              </p>
+            )}
+          </div>
+        </Section>
+      )}
 
       {/* Agencies */}
       <Section eyebrow="Who has power over you" title="The agencies involved">

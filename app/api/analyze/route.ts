@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { planRetrieval, fallbackPlan, synthesizeReport, type Intake } from "@/lib/claude";
 import { runRetrieval } from "@/lib/tavily";
+import { runNeighborhoodAgent } from "@/lib/agents";
 import type { ProgressEvent } from "@/lib/schema";
 
 export const maxDuration = 300;
@@ -67,7 +68,11 @@ export async function POST(req: NextRequest) {
         });
 
         // ---- Phase 2: Tavily retrieval ----------------------------------
-        send({ type: "phase", phase: "searching", detail: "Tavily is searching official sources" });
+        send({ type: "phase", phase: "searching", detail: "Two agents running in parallel: Permit Path + Neighborhood" });
+
+        // Agent A (permits, official domains) and Agent B (neighborhood, open web)
+        // run concurrently. Agent B is best-effort and never blocks the report.
+        const neighborhoodPromise = runNeighborhoodAgent(intake.concept, intake.address, 100);
 
         const retrieval = await runRetrieval(plan.queries, (detail) =>
           send({ type: "phase", phase: "retrieving", detail })
@@ -92,7 +97,14 @@ export async function POST(req: NextRequest) {
           detail: `Claude is reading ${retrieval.sources.length} official pages and ordering your requirements`,
         });
 
-        const report = await synthesizeReport(intake, plan, retrieval);
+        const [report, hood] = await Promise.all([
+          synthesizeReport(intake, plan, retrieval),
+          neighborhoodPromise,
+        ]);
+
+        if (hood) {
+          send({ type: "neighborhood", neighborhood: hood.neighborhood, sources: hood.sources });
+        }
 
         send({
           type: "done",
