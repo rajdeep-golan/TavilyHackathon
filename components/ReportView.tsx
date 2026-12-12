@@ -1,0 +1,318 @@
+"use client";
+
+import type { Report, Source } from "@/lib/schema";
+
+const LEVEL_STYLE: Record<string, { chip: string; bar: string; label: string }> = {
+  critical: { chip: "bg-danger-soft text-danger", bar: "bg-danger", label: "Critical" },
+  high: { chip: "bg-danger-soft text-danger", bar: "bg-danger", label: "High risk" },
+  medium: { chip: "bg-warn-soft text-warn", bar: "bg-warn", label: "Worth checking" },
+  low: { chip: "bg-accent-soft text-accent", bar: "bg-accent", label: "Low risk" },
+};
+
+function Cites({ ids, sources }: { ids: string[]; sources: Source[] }) {
+  const valid = ids.filter((id) => sources.some((s) => s.id === id));
+  if (valid.length === 0) return null;
+  return (
+    <span className="ml-1 whitespace-nowrap">
+      {valid.map((id) => {
+        const s = sources.find((x) => x.id === id)!;
+        const n = sources.indexOf(s) + 1;
+        return (
+          <a
+            key={id}
+            href={s.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="cite ml-0.5"
+            title={s.title}
+          >
+            [{n}]
+          </a>
+        );
+      })}
+    </span>
+  );
+}
+
+function Section({
+  eyebrow,
+  title,
+  children,
+}: {
+  eyebrow: string;
+  title: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className="mt-14 page-break">
+      <p className="eyebrow text-accent">{eyebrow}</p>
+      <h2 className="display text-2xl md:text-3xl mt-1.5 mb-5">{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+export default function ReportView({
+  report,
+  sources,
+  elapsedMs,
+}: {
+  report: Report;
+  sources: Source[];
+  elapsedMs: number;
+}) {
+  const v = LEVEL_STYLE[report.verdict.level] ?? LEVEL_STYLE.medium;
+  const retrieved = sources[0]?.retrievedAt
+    ? new Date(sources[0].retrievedAt).toLocaleTimeString([], {
+        hour: "numeric",
+        minute: "2-digit",
+      })
+    : "";
+
+  return (
+    <article className="rise relative z-10">
+      {/* Verdict */}
+      <div className="rounded-xl border border-rule bg-paper-raised overflow-hidden shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
+        <div className={`h-1 w-full ${v.bar}`} />
+        <div className="p-6 md:p-8">
+          <div className="flex items-center gap-3 flex-wrap">
+            <span className={`eyebrow px-2 py-1 rounded ${v.chip}`}>{v.label}</span>
+            <span className="text-xs text-ink-faint">
+              {sources.length} official sources · retrieved {retrieved} · {(elapsedMs / 1000).toFixed(1)}s
+            </span>
+          </div>
+          <h1 className="display text-2xl md:text-4xl mt-4 leading-[1.15]">
+            {report.verdict.headline}
+          </h1>
+          <p className="mt-3 text-ink-soft leading-relaxed max-w-2xl">{report.verdict.summary}</p>
+          <p className="mt-4 pt-4 border-t border-rule text-sm text-ink-faint">
+            {report.businessSummary}
+          </p>
+          {report.triggers.length > 0 && (
+            <div className="mt-4 flex flex-wrap gap-1.5">
+              {report.triggers.map((t) => (
+                <span
+                  key={t}
+                  className="text-[11px] px-2 py-0.5 rounded-full bg-accent-soft text-accent font-medium"
+                >
+                  {t}
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Flags */}
+      {report.flags.length > 0 && (
+        <Section eyebrow="Resolve these first" title="Before you sign">
+          <div className="space-y-3">
+            {report.flags.map((f, i) => {
+              const fs = LEVEL_STYLE[f.level] ?? LEVEL_STYLE.medium;
+              return (
+                <div
+                  key={i}
+                  className="rounded-lg border border-rule bg-paper-raised p-5 page-break"
+                >
+                  <div className="flex items-start gap-3">
+                    <span className={`eyebrow px-2 py-1 rounded shrink-0 ${fs.chip}`}>
+                      {fs.label}
+                    </span>
+                    <div className="min-w-0">
+                      <h3 className="font-semibold leading-snug">{f.title}</h3>
+                      <p className="text-sm text-ink-soft mt-1.5 leading-relaxed">
+                        {f.what}
+                        <Cites ids={f.sourceIds} sources={sources} />
+                      </p>
+                      <p className="text-sm text-ink-soft mt-1.5 leading-relaxed">
+                        <span className="font-medium text-ink">Why it matters: </span>
+                        {f.why}
+                      </p>
+                      <p className="text-sm mt-2.5 pt-2.5 border-t border-rule leading-relaxed">
+                        <span className="font-medium text-accent">Do this: </span>
+                        {f.action}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </Section>
+      )}
+
+      {/* Money */}
+      {(report.money.out.length > 0 || report.money.back.length > 0) && (
+        <Section eyebrow="The numbers" title="What you'll pay, what you can claim">
+          <div className="grid md:grid-cols-2 gap-4">
+            <div className="rounded-lg border border-rule bg-paper-raised p-5">
+              <p className="eyebrow text-ink-faint mb-3">Money out</p>
+              <ul className="space-y-3">
+                {report.money.out.map((m, i) => (
+                  <li key={i} className="text-sm">
+                    <div className="flex justify-between gap-3 items-baseline">
+                      <span className="font-medium">{m.label}</span>
+                      <span className="font-semibold tabular-nums shrink-0">{m.amount}</span>
+                    </div>
+                    <p className="text-ink-soft mt-0.5 leading-relaxed">
+                      {m.detail}
+                      <Cites ids={m.sourceIds} sources={sources} />
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div className="rounded-lg border border-gain/25 bg-gain-soft p-5">
+              <p className="eyebrow text-gain mb-3">Money back</p>
+              <ul className="space-y-3">
+                {report.money.back.map((m, i) => (
+                  <li key={i} className="text-sm">
+                    <div className="flex justify-between gap-3 items-baseline">
+                      <span className="font-medium">{m.label}</span>
+                      <span className="font-semibold tabular-nums text-gain shrink-0">
+                        {m.amount}
+                      </span>
+                    </div>
+                    <p className="text-ink-soft mt-0.5 leading-relaxed">
+                      {m.detail}
+                      <Cites ids={m.sourceIds} sources={sources} />
+                    </p>
+                    {m.caveat && (
+                      <p className="text-ink-faint text-xs mt-1 italic">{m.caveat}</p>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+          {report.money.note && (
+            <p className="text-xs text-ink-faint mt-3">{report.money.note}</p>
+          )}
+        </Section>
+      )}
+
+      {/* Steps */}
+      <Section eyebrow="In dependency order" title="Your path to opening day">
+        <ol className="relative">
+          {report.steps.map((s, i) => (
+            <li key={i} className="relative pl-11 pb-5 page-break">
+              {i < report.steps.length - 1 && (
+                <span className="absolute left-[15px] top-8 bottom-0 w-px bg-rule" aria-hidden />
+              )}
+              <span className="absolute left-0 top-0.5 w-8 h-8 rounded-full border border-rule bg-paper-raised grid place-items-center text-xs font-semibold tabular-nums">
+                {s.order}
+              </span>
+              <div className="rounded-lg border border-rule bg-paper-raised p-4">
+                <div className="flex items-start justify-between gap-3 flex-wrap">
+                  <h3 className="font-semibold leading-snug">{s.title}</h3>
+                  {s.beforeLease && (
+                    <span className="eyebrow px-2 py-0.5 rounded bg-danger-soft text-danger shrink-0">
+                      Before lease
+                    </span>
+                  )}
+                </div>
+                <p className="text-xs text-ink-faint mt-0.5">{s.agency}</p>
+                <p className="text-sm text-ink-soft mt-2 leading-relaxed">
+                  {s.detail}
+                  <Cites ids={s.sourceIds} sources={sources} />
+                </p>
+                <div className="flex gap-5 mt-3 pt-3 border-t border-rule text-xs flex-wrap">
+                  <span>
+                    <span className="text-ink-faint">Cost </span>
+                    <span className="font-medium">{s.cost}</span>
+                  </span>
+                  <span>
+                    <span className="text-ink-faint">Timeline </span>
+                    <span className="font-medium">{s.timeline}</span>
+                  </span>
+                  {s.dependsOn.length > 0 && (
+                    <span className="text-ink-faint">
+                      Blocked until step {s.dependsOn.join(", ")}
+                    </span>
+                  )}
+                </div>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </Section>
+
+      {/* Agencies */}
+      <Section eyebrow="Who has power over you" title="The agencies involved">
+        <div className="grid md:grid-cols-2 gap-3">
+          {report.agencies.map((a, i) => (
+            <div key={i} className="rounded-lg border border-rule bg-paper-raised p-5 page-break">
+              <h3 className="font-semibold">{a.shortName}</h3>
+              <p className="text-xs text-ink-faint">{a.name}</p>
+              <p className="text-sm text-ink-soft mt-2 leading-relaxed">
+                {a.why}
+                <Cites ids={a.sourceIds} sources={sources} />
+              </p>
+              <ul className="mt-3 space-y-1">
+                {a.what.map((w, j) => (
+                  <li key={j} className="text-sm text-ink-soft flex gap-2">
+                    <span className="text-accent mt-0.5 shrink-0">—</span>
+                    <span>{w}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      </Section>
+
+      {/* Landlord questions */}
+      {report.landlordQuestions.length > 0 && (
+        <Section eyebrow="Take this to the negotiation" title="Ask your landlord">
+          <ol className="rounded-lg border border-rule bg-paper-raised divide-y divide-rule overflow-hidden">
+            {report.landlordQuestions.map((q, i) => (
+              <li key={i} className="flex gap-3 p-4 text-sm">
+                <span className="text-ink-faint tabular-nums shrink-0">{i + 1}.</span>
+                <span>{q}</span>
+              </li>
+            ))}
+          </ol>
+        </Section>
+      )}
+
+      {/* Unknowns */}
+      {report.unknowns.length > 0 && (
+        <Section eyebrow="Honest gaps" title="Not confirmed in retrieved sources">
+          <ul className="rounded-lg border border-warn/25 bg-warn-soft p-5 space-y-2">
+            {report.unknowns.map((u, i) => (
+              <li key={i} className="text-sm text-ink-soft flex gap-2">
+                <span className="text-warn shrink-0">?</span>
+                <span>{u}</span>
+              </li>
+            ))}
+          </ul>
+        </Section>
+      )}
+
+      {/* Sources */}
+      <Section eyebrow="Everything above is cited" title="Sources">
+        <ol className="space-y-2">
+          {sources.map((s, i) => (
+            <li key={s.id} className="text-sm flex gap-3">
+              <span className="text-ink-faint tabular-nums shrink-0 w-6">[{i + 1}]</span>
+              <span className="min-w-0">
+                <a
+                  href={s.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-accent hover:underline break-words font-medium"
+                >
+                  {s.title}
+                </a>
+                <span className="block text-xs text-ink-faint mt-0.5 break-all">
+                  {s.agency} · {s.url}
+                  {s.snippetOnly && " · snippet only"}
+                </span>
+              </span>
+            </li>
+          ))}
+        </ol>
+      </Section>
+    </article>
+  );
+}

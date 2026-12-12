@@ -1,26 +1,99 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --paper: #f7f5f1;
+  --paper-raised: #fffefb;
+  --ink: #15171c;
+  --ink-soft: #4a4f5a;
+  --ink-faint: #868d9b;
+  --rule: #e2ded6;
+  --accent: #1d5b56;
+  --accent-soft: #e6efed;
+  --danger: #a3301f;
+  --danger-soft: #fbeae6;
+  --warn: #8a5a12;
+  --warn-soft: #fbf1df;
+  --gain: #1f5e36;
+  --gain-soft: #e7f2ea;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --color-paper: var(--paper);
+  --color-paper-raised: var(--paper-raised);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-ink-faint: var(--ink-faint);
+  --color-rule: var(--rule);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-gain: var(--gain);
+  --color-gain-soft: var(--gain-soft);
+  --font-sans: var(--font-inter);
+  --font-display: var(--font-fraunces);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.display {
+  font-family: var(--font-fraunces), ui-serif, Georgia, serif;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.eyebrow {
+  font-size: 0.6875rem;
+  font-weight: 650;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+/* subtle paper grain */
+.grain::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.035;
+  background-image: radial-gradient(circle at 1px 1px, #000 1px, transparent 0);
+  background-size: 4px 4px;
+}
+
+@keyframes pulse-dot {
+  0%, 100% { opacity: 0.25; transform: scale(0.85); }
+  50%      { opacity: 1;    transform: scale(1); }
+}
+.dot { animation: pulse-dot 1.2s ease-in-out infinite; }
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.rise { animation: rise 0.45s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+.cite {
+  font-variant-numeric: tabular-nums;
+  font-size: 0.625rem;
+  font-weight: 650;
+  vertical-align: super;
+  color: var(--accent);
+  text-decoration: none;
+}
+.cite:hover { text-decoration: underline; }
+
+@media print {
+  .no-print { display: none !important; }
+  body { background: #fff; }
+  .grain::before { display: none; }
+  a[href]::after { content: " (" attr(href) ")"; font-size: 0.6rem; color: #666; }
+  .page-break { break-inside: avoid; }
 }

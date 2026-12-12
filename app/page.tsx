@@ -1,69 +1,270 @@
-import Image from "next/image";
+"use client";
+
+import { useRef, useState } from "react";
+import ReportView from "@/components/ReportView";
+import type { ProgressEvent, Report, Source } from "@/lib/schema";
+
+const PRESETS = [
+  {
+    label: "Coffee shop · West Seattle",
+    concept: "A 1,400 sq ft coffee shop with a small kitchen for pastries and sandwiches, seating about 20 people",
+    address: "4517 California Ave SW, Seattle, WA 98116",
+    remodel: true,
+  },
+  {
+    label: "Barbershop · Ballard",
+    concept: "A four-chair barbershop and men's grooming studio in a former retail unit",
+    address: "5419 Ballard Ave NW, Seattle, WA 98107",
+    remodel: true,
+  },
+  {
+    label: "Bakery commissary · SODO",
+    concept: "A wholesale bakery commissary kitchen producing bread for farmers markets, no public seating",
+    address: "3200 1st Ave S, Seattle, WA 98134",
+    remodel: false,
+  },
+];
 
 export default function Home() {
+  const [concept, setConcept] = useState("");
+  const [address, setAddress] = useState("");
+  const [remodel, setRemodel] = useState(true);
+
+  const [running, setRunning] = useState(false);
+  const [phases, setPhases] = useState<string[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [report, setReport] = useState<Report | null>(null);
+  const [sources, setSources] = useState<Source[]>([]);
+  const [elapsed, setElapsed] = useState(0);
+  const resultRef = useRef<HTMLDivElement>(null);
+
+  function applyPreset(p: (typeof PRESETS)[number]) {
+    setConcept(p.concept);
+    setAddress(p.address);
+    setRemodel(p.remodel);
+  }
+
+  async function run(e?: React.FormEvent) {
+    e?.preventDefault();
+    if (!concept.trim() || !address.trim() || running) return;
+
+    setRunning(true);
+    setError(null);
+    setReport(null);
+    setSources([]);
+    setPhases([]);
+
+    try {
+      const res = await fetch("/api/analyze", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ concept, address, remodel }),
+      });
+
+      if (!res.ok || !res.body) {
+        const msg = await res.text().catch(() => "");
+        throw new Error(msg || `Request failed (${res.status})`);
+      }
+
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buf = "";
+
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buf += decoder.decode(value, { stream: true });
+        const lines = buf.split("\n");
+        buf = lines.pop() ?? "";
+
+        for (const raw of lines) {
+          if (!raw.trim()) continue;
+          let ev: ProgressEvent;
+          try {
+            ev = JSON.parse(raw);
+          } catch {
+            continue;
+          }
+
+          if (ev.type === "phase" && ev.detail) {
+            setPhases((p) => [...p, ev.detail!]);
+          } else if (ev.type === "sources") {
+            setPhases((p) => [...p, `Retrieved ${ev.count} official pages`]);
+          } else if (ev.type === "done") {
+            setReport(ev.report);
+            setSources(ev.sources);
+            setElapsed(ev.elapsedMs);
+            setTimeout(
+              () => resultRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }),
+              80
+            );
+          } else if (ev.type === "error") {
+            setError(ev.message);
+          }
+        }
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Something went wrong.");
+    } finally {
+      setRunning(false);
+    }
+  }
+
+  const ready = concept.trim().length > 0 && address.trim().length > 0;
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
+    <main className="relative z-10 flex-1 w-full max-w-3xl mx-auto px-5 py-12 md:py-16">
+      {/* Masthead */}
+      <header className="no-print">
+        <p className="eyebrow text-accent">Seattle · before you sign the lease</p>
+        <h1 className="display text-4xl md:text-[3.25rem] leading-[1.05] mt-3">
+          Know every permit, agency
+          <br className="hidden md:block" /> and cost first.
+        </h1>
+        <p className="mt-4 text-ink-soft leading-relaxed max-w-xl">
+          Seattle says opening a restaurant here takes{" "}
+          <strong className="text-ink font-semibold">63 steps and 16 forms</strong> across six
+          agencies — and that owners too often sign a lease before they understand any of it. Tell
+          us what you want to open and where.
+        </p>
+      </header>
+
+      {/* Intake */}
+      <form
+        onSubmit={run}
+        className="no-print mt-8 rounded-xl border border-rule bg-paper-raised p-5 md:p-6 shadow-[0_1px_2px_rgba(0,0,0,0.04)]"
+      >
+        <div className="flex flex-wrap gap-2 mb-5">
+          <span className="eyebrow text-ink-faint self-center mr-1">Try</span>
+          {PRESETS.map((p) => (
+            <button
+              key={p.label}
+              type="button"
+              onClick={() => applyPreset(p)}
+              disabled={running}
+              className="text-xs px-3 py-1.5 rounded-full border border-rule hover:border-accent hover:text-accent transition-colors disabled:opacity-40"
             >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+              {p.label}
+            </button>
+          ))}
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+
+        <label className="block">
+          <span className="eyebrow text-ink-faint">What are you opening?</span>
+          <textarea
+            value={concept}
+            onChange={(e) => setConcept(e.target.value)}
+            disabled={running}
+            rows={2}
+            placeholder="A 1,400 sq ft coffee shop with a small kitchen, seating about 20"
+            className="mt-1.5 w-full resize-none rounded-lg border border-rule bg-paper px-3.5 py-2.5 text-[15px] outline-none focus:border-accent focus:ring-2 focus:ring-accent/15 transition disabled:opacity-60"
+          />
+        </label>
+
+        <label className="block mt-4">
+          <span className="eyebrow text-ink-faint">Seattle address</span>
+          <input
+            value={address}
+            onChange={(e) => setAddress(e.target.value)}
+            disabled={running}
+            placeholder="4517 California Ave SW, Seattle, WA 98116"
+            className="mt-1.5 w-full rounded-lg border border-rule bg-paper px-3.5 py-2.5 text-[15px] outline-none focus:border-accent focus:ring-2 focus:ring-accent/15 transition disabled:opacity-60"
+          />
+        </label>
+
+        <label className="flex items-center gap-2.5 mt-4 cursor-pointer select-none">
+          <input
+            type="checkbox"
+            checked={remodel}
+            onChange={(e) => setRemodel(e.target.checked)}
+            disabled={running}
+            className="w-4 h-4 accent-accent"
+          />
+          <span className="text-sm text-ink-soft">I plan to remodel or build out the space</span>
+        </label>
+
+        <button
+          type="submit"
+          disabled={!ready || running}
+          className="mt-5 w-full rounded-lg bg-ink text-paper font-medium py-3 hover:bg-accent transition-colors disabled:opacity-30 disabled:hover:bg-ink"
+        >
+          {running ? "Checking this space…" : "Check this space"}
+        </button>
+
+        <p className="text-[11px] text-ink-faint mt-3 text-center">
+          Live retrieval from seattle.gov, kingcounty.gov and wa.gov. Informational only — not legal
+          advice.
+        </p>
+      </form>
+
+      {/* Progress */}
+      {running && (
+        <div className="no-print mt-6 rounded-xl border border-rule bg-paper-raised p-5">
+          <div className="flex items-center gap-2 mb-3">
+            <span className="w-1.5 h-1.5 rounded-full bg-accent dot" />
+            <span className="eyebrow text-accent">Working</span>
+          </div>
+          <ol className="space-y-1.5">
+            {phases.map((p, i) => (
+              <li key={i} className="text-sm text-ink-soft flex gap-2.5 rise">
+                <span className="text-accent shrink-0">
+                  {i === phases.length - 1 ? "▸" : "✓"}
+                </span>
+                <span>{p}</span>
+              </li>
+            ))}
+            {phases.length === 0 && (
+              <li className="text-sm text-ink-faint">Starting…</li>
+            )}
+          </ol>
         </div>
-      </main>
-    </div>
+      )}
+
+      {/* Error */}
+      {error && (
+        <div className="mt-6 rounded-xl border border-danger/30 bg-danger-soft p-5">
+          <p className="eyebrow text-danger">Couldn&apos;t finish</p>
+          <p className="text-sm text-ink mt-1.5 leading-relaxed">{error}</p>
+          <button
+            onClick={() => run()}
+            className="no-print mt-3 text-sm font-medium text-danger hover:underline"
+          >
+            Try again
+          </button>
+        </div>
+      )}
+
+      {/* Report */}
+      <div ref={resultRef} className="mt-10">
+        {report && <ReportView report={report} sources={sources} elapsedMs={elapsed} />}
+      </div>
+
+      {report && (
+        <div className="no-print mt-10 flex gap-3">
+          <button
+            onClick={() => window.print()}
+            className="rounded-lg border border-rule px-4 py-2 text-sm font-medium hover:border-accent hover:text-accent transition-colors"
+          >
+            Print / save as PDF
+          </button>
+          <button
+            onClick={() => {
+              setReport(null);
+              setSources([]);
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            }}
+            className="rounded-lg border border-rule px-4 py-2 text-sm font-medium hover:border-accent hover:text-accent transition-colors"
+          >
+            Check another space
+          </button>
+        </div>
+      )}
+
+      <footer className="no-print mt-16 pt-6 border-t border-rule text-xs text-ink-faint leading-relaxed">
+        Built for Seattle Claude Community × Tavily Build Day. Retrieval by Tavily; reasoning by
+        Claude. Every claim links to the official page it came from. Verify anything that affects a
+        financial decision with the issuing agency.
+      </footer>
+    </main>
   );
 }

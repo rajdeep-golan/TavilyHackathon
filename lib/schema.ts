@@ -1,0 +1,80 @@
+import { z } from "zod";
+
+/** A single retrieved official page. Claude may only cite ids that exist here. */
+export const SourceSchema = z.object({
+  id: z.string(),
+  url: z.string(),
+  title: z.string(),
+  agency: z.string().optional(),
+  retrievedAt: z.string(),
+  mode: z.enum(["search", "extract", "map", "crawl"]),
+  snippetOnly: z.boolean().default(false),
+});
+export type Source = z.infer<typeof SourceSchema>;
+
+export const RiskLevel = z.enum(["critical", "high", "medium", "low"]);
+
+export const AgencySchema = z.object({
+  name: z.string(),
+  shortName: z.string(),
+  why: z.string().describe("Why this agency has jurisdiction over THIS business"),
+  what: z.array(z.string()).describe("What they require"),
+  url: z.string().optional(),
+  sourceIds: z.array(z.string()).default([]),
+});
+
+export const StepSchema = z.object({
+  order: z.number(),
+  title: z.string(),
+  agency: z.string(),
+  detail: z.string(),
+  dependsOn: z.array(z.number()).default([]).describe("order numbers that must finish first"),
+  cost: z.string().describe("Fee or 'Not confirmed in retrieved sources'"),
+  timeline: z.string(),
+  beforeLease: z.boolean().describe("true if this should be resolved before signing"),
+  sourceIds: z.array(z.string()).default([]),
+});
+
+export const FlagSchema = z.object({
+  level: RiskLevel,
+  title: z.string(),
+  what: z.string().describe("What the risk is, in plain language"),
+  why: z.string().describe("Why it matters financially or to the timeline"),
+  action: z.string().describe("What to do before signing"),
+  sourceIds: z.array(z.string()).default([]),
+});
+
+export const MoneyItemSchema = z.object({
+  label: z.string(),
+  amount: z.string(),
+  detail: z.string(),
+  caveat: z.string().optional(),
+  sourceIds: z.array(z.string()).default([]),
+});
+
+export const ReportSchema = z.object({
+  businessSummary: z.string().describe("One line restating what they're opening, and where"),
+  verdict: z.object({
+    level: RiskLevel,
+    headline: z.string(),
+    summary: z.string(),
+  }),
+  triggers: z.array(z.string()).describe("Regulatory triggers this concept activates"),
+  agencies: z.array(AgencySchema),
+  steps: z.array(StepSchema),
+  flags: z.array(FlagSchema).describe("Resolve before signing"),
+  money: z.object({
+    out: z.array(MoneyItemSchema).describe("Costs"),
+    back: z.array(MoneyItemSchema).describe("Programs, exemptions and grants they can claim"),
+    note: z.string().optional(),
+  }),
+  landlordQuestions: z.array(z.string()),
+  unknowns: z.array(z.string()).describe("Things not confirmed in retrieved sources"),
+});
+export type Report = z.infer<typeof ReportSchema>;
+
+export type ProgressEvent =
+  | { type: "phase"; phase: string; detail?: string }
+  | { type: "sources"; count: number }
+  | { type: "done"; report: Report; sources: Source[]; elapsedMs: number }
+  | { type: "error"; message: string };

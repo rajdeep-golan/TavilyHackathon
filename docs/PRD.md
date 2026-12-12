@@ -312,3 +312,48 @@ Ship order is strictly end-to-end first: a complete working journey before any e
 
 **Post-hackathon value**
 - Still useful tomorrow: stateless, current by construction, and extensible to any city by swapping the agency allowlist.
+
+---
+
+# ADDENDUM A — The Money Layer (added after deep-dive research, 2026-12-12)
+
+Research pass on "where Seattle money is won or lost" produced two challenger ideas and one upgrade. The upgrade is adopted; the challengers are rejected with reasons.
+
+## A.1 What the deep dive found (all live-retrieved, official)
+
+| Finding | Amount | Source |
+|---|---|---|
+| **Seattle Shield B&O overhaul, effective Jan 1 2026** — B&O threshold raised **$100,000 → $2,000,000**, with a $2M standard deduction | **"90% of Seattle businesses paying B&O tax would no longer pay the tax or see tax reductions"** | [council.seattle.gov](https://council.seattle.gov/2025/06/25/mayor-harrell-and-councilmember-rinck-announce-proposal-to-reduce-taxes-for-small-businesses-and-raise-new-revenue-to-protect-essential-human-services-from-trump-threats) · [seattle.gov City Finance](https://www.seattle.gov/city-finance/business-taxes-and-licenses/business-taxes/seattle-shield-business-and-occupation-(bando)-tax-changes) |
+| **Storefront Repair Fund** — open through Dec 2026 or until funds run out | **$5,000 per incident, up to 3 incidents/year** | [seattle.gov OED](https://seattle.gov/economic-development/grants-and-funding/back-to-business/storefront-repair-fund) |
+| Small out-of-city license exemption, 2026 | $4,000 Seattle-sourced gross | [seattle.gov Rule 5-002](https://www.seattle.gov/license-and-tax-administration/business-license-tax-certificates) |
+| Free SDCI small business permit coaching | 20-min expert sessions, $0 | [seattle.net services](https://seattle.net/services/permits-and-licenses) |
+| STEP export voucher (WA Commerce) | up to $10,000/yr | [grantsights.com](https://grantsights.com/blog/washington-small-business-grants) |
+| Utility Discount Program — expanded summer 2026 to 60% AMI | **$2,456/yr** saved (single-family), $1,444 (multifamily); **31,000+ newly eligible households** | [EPA SPU case study, Oct 2026](https://www.epa.gov/system/files/documents/2026-10/spu-case-study.pdf) · [council.seattle.gov](https://council.seattle.gov/2026/07/14/city-council-passes-strauss-proposal-to-dramatically-reduce-utility-costs-for-31000-low-income-households) |
+
+## A.2 Challengers considered and rejected
+
+**Challenger D — "Seattle Money Finder" (resident benefits).** Screens a household for UDP, senior/disabled property tax exemption, unclaimed property, tenant relocation assistance. Genuinely powerful: UDP now covers a single person earning up to **$66,000** — most of whom assume they earn too much.
+*Rejected:* [Washington Connection's "See If I Qualify"](https://www.washingtonconnection.org) and [WA 211 Benefits Screening](https://search.wa211.org) already do household benefit screening. It also requires collecting income, age and household size — personal financial data we would rather not handle — and Claude's work degrades to eligibility matching rather than dependency reasoning. **Score 28/35.**
+
+**Challenger E — "Seattle Shield Check" (business tax).** Tells a business whether it still owes B&O after the 2026 threshold change.
+*Rejected as a standalone:* too thin — a single yes/no lookup, answered for most businesses by their next City Finance filing. **Score 24/35.** But its substance is excellent, so it is **absorbed into the product below.**
+
+## A.3 Adopted upgrade — "What you'll pay" vs "What you can claim"
+
+The report gains a **Money** section with two opposing columns:
+
+- **Money out** — permit and license fees, plan review, timeline-to-revenue (existing scope).
+- **Money back** — what this specific business can claim or skip, each cited and each with an eligibility caveat:
+  - **B&O tax: almost certainly $0.** The threshold moved from $100k to $2M on Jan 1 2026. A new small business budgeting for Seattle B&O is budgeting for a tax it no longer owes.
+  - **Storefront Repair Fund** — $5,000 × up to 3 incidents, while funds last.
+  - **Free SDCI permit coaching** — the single highest-ROI step, and almost nobody knows it exists.
+  - **License exemption** if under the $4,000 threshold.
+  - State programs (STEP, Job Skills) where the business profile fits.
+
+This keeps the product's unbeatable problem statement while answering the question every owner actually has: *what does this cost me, and what can I get back?*
+
+**Why not switch to a pure money product:** Idea A's problem is documented by the City of Seattle in its own words, has the weakest incumbent competition, and gives Claude real dependency reasoning to do. Adding the money layer raises it to **34/35** — strictly better than either challenger standalone.
+
+## A.4 Scope control
+
+The money layer is **presentational and retrieval-driven**, not a new subsystem: two extra Tavily searches against City Finance and OED, and one extra section in the Claude synthesis schema. It must not delay the end-to-end journey; it ships in Phase 4 and is cut first if time runs short.
