@@ -2,7 +2,9 @@
 
 import { useRef, useState } from "react";
 import ReportView from "@/components/ReportView";
-import VoiceAvatar, { speak, stopSpeaking } from "@/components/VoiceAvatar";
+import VoiceIntake from "@/components/VoiceIntake";
+import BriefingPlayer from "@/components/BriefingPlayer";
+import { stopSpeaking } from "@/lib/speech";
 import type { Neighborhood, ProgressEvent, Report, Source } from "@/lib/schema";
 
 const PRESETS = [
@@ -41,6 +43,7 @@ export default function Home() {
   const [hoodSources, setHoodSources] = useState<Source[]>([]);
   const [speaking, setSpeaking] = useState(false);
   const [voiceOn, setVoiceOn] = useState(true);
+  const [briefingOn, setBriefingOn] = useState(false);
   const resultRef = useRef<HTMLDivElement>(null);
 
   function applyPreset(p: (typeof PRESETS)[number]) {
@@ -62,6 +65,7 @@ export default function Home() {
     setHoodSources([]);
     stopSpeaking();
     setSpeaking(false);
+    setBriefingOn(false);
 
     try {
       const res = await fetch("/api/analyze", {
@@ -107,14 +111,9 @@ export default function Home() {
             setReport(ev.report);
             setSources(ev.sources);
             setElapsed(ev.elapsedMs);
-            if (voiceOn) {
-              const r = ev.report;
-              const top = r.flags[0];
-              const line = `${r.verdict.headline}. ${r.verdict.summary}${
-                top ? ` The most urgent item: ${top.title}. ${top.action}` : ""
-              }`;
+            if (voiceOn && (ev.report.briefing?.length ?? 0) > 0) {
               setSpeaking(true);
-              speak(line, () => setSpeaking(false));
+              setBriefingOn(true);
             }
             setTimeout(
               () => resultRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }),
@@ -171,15 +170,16 @@ export default function Home() {
           ))}
         </div>
 
-        <VoiceAvatar
-          mode={speaking ? "speaking" : running ? "thinking" : "idle"}
-          caption={
-            concept
-              ? concept.slice(0, 90)
-              : "Or type it below — voice is optional."
-          }
-          onTranscript={(t) => setConcept(t)}
-          disabled={running}
+        <VoiceIntake
+          concept={concept}
+          address={address}
+          running={running}
+          speaking={speaking}
+          onParsed={({ concept: c, address: a }) => {
+            if (c) setConcept(c);
+            if (a) setAddress(a);
+          }}
+          onConceptOnly={(t) => setConcept(t)}
         />
 
         <label className="block mt-4">
@@ -234,7 +234,7 @@ export default function Home() {
             }}
             className="w-3.5 h-3.5 accent-accent"
           />
-          <span className="text-xs text-ink-soft">Read the verdict aloud when it&apos;s ready</span>
+          <span className="text-xs text-ink-soft">Play the spoken briefing when it&apos;s ready</span>
         </label>
 
         <p className="text-[11px] text-ink-faint mt-3 text-center">
@@ -281,6 +281,16 @@ export default function Home() {
       )}
 
       {/* Report */}
+      {report && (report.briefing?.length ?? 0) > 0 && (
+        <div className="mt-8">
+          <BriefingPlayer
+            report={report}
+            autoStart={briefingOn}
+            onFinish={() => setSpeaking(false)}
+          />
+        </div>
+      )}
+
       <div ref={resultRef} className="mt-10">
         {report && (
           <ReportView

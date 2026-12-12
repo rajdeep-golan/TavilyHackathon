@@ -125,10 +125,13 @@ Run after every phase — do not advance on an unverified phase.
 - [x] `docs/PRD.md` written, incl. Addendum A (money layer)
 - [x] Next.js 16.5 + React 19.3 + TS + Tailwind scaffolded
 - [x] Deps installed: `@anthropic-ai/sdk` 1.20, `@tavily/core` 1.1, `zod` 4.6
-- [ ] `lib/` modules
-- [ ] `/api/analyze`
-- [ ] UI
-- [ ] End-to-end verified run
+- [x] `lib/` modules (`tavily`, `claude`, `agents`, `speech`, `schema`)
+- [x] `/api/analyze` with NDJSON streaming; `/api/parse-speech` for voice
+- [x] UI: tabbed report, briefing slideshow, Ada avatar
+- [x] End-to-end verified run — zero hallucinated citation ids
+- [x] Apply-now links on every step and claimable item
+- [x] Second agent (Neighborhood) running in parallel
+- [x] Voice input parsed into both concept and address by Claude
 - [ ] Demo rehearsed
 
 ## Remaining tasks
@@ -140,8 +143,10 @@ Run after every phase — do not advance on an unverified phase.
 5. Print styles, error states, three presets
 6. `npm run build`, rehearse demo under 2 minutes
 
-## Known blocker
+## Notes
 
-`ANTHROPIC_API_KEY` not yet available — claim at
-`https://platform.claude.com/offers/2e4d4f4f-3eb4-4624-9c15-d7ea846d8048` (requires the user's own sign-in).
-Build and test the Tavily half independently until the key lands.
+- **Microphone is blocked in the Claude desktop Browser pane.** Voice input works in
+  real Chrome/Edge; demo there. Typing works everywhere and is the primary path.
+- Full run is ~110-135s. Narrate the pipeline (see `docs/DEMO.md`) and pre-warm once.
+- Three Claude calls per run: planner, report synthesiser, neighborhood agent.
+  A fourth (`/api/parse-speech`) runs only when voice is used.

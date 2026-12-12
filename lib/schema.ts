@@ -71,6 +71,17 @@ export const ReportSchema = z.object({
     back: z.array(MoneyItemSchema).describe("Programs, exemptions and grants they can claim"),
     note: z.string().optional(),
   }),
+  briefing: z
+    .array(
+      z.object({
+        kicker: z.string().describe("2-4 word label, e.g. 'The verdict'"),
+        title: z.string().describe("Big on-screen line, under 12 words"),
+        spoken: z.string().describe("What the narrator says for this slide"),
+        stat: z.string().optional().describe("One number or short phrase to show large"),
+      })
+    )
+    .default([])
+    .describe("Spoken slideshow briefing, 4-5 beats"),
   landlordQuestions: z.array(z.string()),
   unknowns: z.array(z.string()).describe("Things not confirmed in retrieved sources"),
 });

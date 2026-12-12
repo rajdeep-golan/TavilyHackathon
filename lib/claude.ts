@@ -144,8 +144,18 @@ Rules, in priority order:
 6. MONEY. money.out lists costs. money.back lists what they can claim or skip — grants, exemptions, free coaching, tax thresholds. Be concrete and cite. If the sources show the Seattle B&O threshold rose to $2 million, say plainly that a small business is likely to owe $0 and cite it.
 7. ACTION LINKS. For every step, set applyUrl to the official URL where that step is actually started or applied for, and applyLabel to a short button text like "Apply — Seattle Services Portal". Prefer a URL that appears in the retrieved sources. If no suitable URL exists in the sources, omit applyUrl entirely rather than inventing one. Do the same for money.back items that can be applied for.
 8. Plain language. Short sentences. The reader is a first-time owner, not a contractor.
-9. Exactly 6-7 steps, 3 flags, 5 landlord questions, 3 money.out, 3 money.back, 3 unknowns. Sorted so the most dangerous flag is first.
-9. Be concise. 10. Every 'detail', 'why', 'what' and 'action' field is ONE sentence, under 28 words. verdict.summary is at most 2 sentences. Do not pad.
+9. BRIEFING. Write exactly 5 slides that narrate this report out loud to the owner. This is the part they hear, so it must sound like a sharp human advisor talking to one person over a coffee — not like a document being read.
+   - Address them as "you". Use short sentences and contractions.
+   - Open with the thing that matters most, not with a summary of what the report contains.
+   - NEVER say: "this report", "based on the retrieved sources", "it is important to note", "additionally", "furthermore", "in summary", "overall", "here are", "let's dive in", "I've analysed".
+   - Each 'spoken' is 1-2 sentences, 18-38 words. Plain, direct, specific to THIS business and address. Name real things: the hood, the grease trap, the zoning, the dollar figure.
+   - 'title' is the big line on screen, under 12 words, and must NOT just repeat 'spoken'.
+   - 'stat' is optional: one number or very short phrase worth showing large (e.g. "4 agencies", "$0 B&O", "6-9 months").
+   - Slide order: 1) the verdict in human terms, 2) the single biggest risk and what it costs you, 3) the money, including what you can stop budgeting for, 4) the one thing to do before you sign, 5) a short, grounded close.
+   Good opener: "Good news first — this space can work. But there are three things you need settled before you put your name on that lease."
+   Bad opener: "This report provides an analysis of the requirements for your coffee shop."
+10. Exactly 6-7 steps, 3 flags, 5 landlord questions, 3 money.out, 3 money.back, 3 unknowns. Sorted so the most dangerous flag is first.
+9. Be concise. 11. Every 'detail', 'why', 'what' and 'action' field is ONE sentence, under 28 words. verdict.summary is at most 2 sentences. Do not pad.
 
 Return ONLY a JSON object matching the schema given by the user. No prose, no code fence.`;
 
@@ -159,6 +169,7 @@ const SCHEMA_HINT = `{
   "money": {"out":[{"label":string,"amount":string,"detail":string,"caveat":string,"sourceIds":string[]}],
             "back":[{"label":string,"amount":string,"detail":string,"caveat":string,"applyUrl":string,"sourceIds":string[]}],
             "note":string},
+  "briefing": [{"kicker":string,"title":string,"spoken":string,"stat":string}],
   "landlordQuestions": string[],
   "unknowns": string[]
 }`;

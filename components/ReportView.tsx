@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import type { Neighborhood, Report, Source } from "@/lib/schema";
 
 const LEVEL_STYLE: Record<string, { chip: string; bar: string; label: string }> = {
@@ -44,11 +45,27 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <section className="mt-14 page-break">
+    <section className="page-break">
       <p className="eyebrow text-accent">{eyebrow}</p>
       <h2 className="display text-2xl md:text-3xl mt-1.5 mb-5">{title}</h2>
       {children}
     </section>
+  );
+}
+
+type TabKey =
+  | "flags" | "money" | "steps" | "hood" | "agencies" | "questions" | "gaps" | "sources";
+
+function Panel({
+  active,
+  children,
+}: {
+  active: boolean;
+  children: React.ReactNode;
+}) {
+  // Rendered always so printing captures every section; hidden unless active.
+  return (
+    <div className={active ? "rise" : "hidden print:block print:mt-12"}>{children}</div>
   );
 }
 
@@ -65,6 +82,20 @@ export default function ReportView({
   neighborhood?: Neighborhood | null;
   hoodSources?: Source[];
 }) {
+  const [tab, setTab] = useState<TabKey>("flags");
+
+  const TABS: { key: TabKey; label: string; count?: number; danger?: boolean }[] = [
+    { key: "flags", label: "Before you sign", count: report.flags.length,
+      danger: report.flags.some((f) => f.level === "critical") },
+    { key: "money", label: "The numbers", count: report.money.out.length + report.money.back.length },
+    { key: "steps", label: "Your path", count: report.steps.length },
+    ...(neighborhood ? [{ key: "hood" as TabKey, label: "This block" }] : []),
+    { key: "agencies", label: "Agencies", count: report.agencies.length },
+    { key: "questions", label: "Ask your landlord", count: report.landlordQuestions.length },
+    ...(report.unknowns.length ? [{ key: "gaps" as TabKey, label: "Gaps", count: report.unknowns.length }] : []),
+    { key: "sources", label: "Sources", count: sources.length },
+  ];
+
   const v = LEVEL_STYLE[report.verdict.level] ?? LEVEL_STYLE.medium;
   const retrieved = sources[0]?.retrievedAt
     ? new Date(sources[0].retrievedAt).toLocaleTimeString([], {
@@ -107,7 +138,42 @@ export default function ReportView({
         </div>
       </div>
 
+      {/* Section tabs */}
+      <nav className="no-print sticky top-0 z-20 -mx-5 px-5 mt-6 pt-3 pb-3 bg-paper/92 backdrop-blur border-b border-rule">
+        <div className="flex gap-1.5 overflow-x-auto pb-0.5" role="tablist">
+          {TABS.map((t) => {
+            const on = tab === t.key;
+            return (
+              <button
+                key={t.key}
+                role="tab"
+                aria-selected={on}
+                onClick={() => setTab(t.key)}
+                className={`shrink-0 rounded-full px-3.5 py-1.5 text-[13px] font-medium border transition-colors ${
+                  on
+                    ? "bg-ink text-paper border-ink"
+                    : "bg-paper-raised text-ink-soft border-rule hover:border-accent hover:text-accent"
+                }`}
+              >
+                {t.danger && !on && (
+                  <span className="inline-block w-1.5 h-1.5 rounded-full bg-danger mr-1.5 align-middle" />
+                )}
+                {t.label}
+                {t.count !== undefined && (
+                  <span className={`ml-1.5 tabular-nums ${on ? "text-paper/55" : "text-ink-faint"}`}>
+                    {t.count}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </nav>
+
+      <div className="mt-8">
+
       {/* Flags */}
+      <Panel active={tab === "flags"}>
       {report.flags.length > 0 && (
         <Section eyebrow="Resolve these first" title="Before you sign">
           <div className="space-y-3">
@@ -144,19 +210,29 @@ export default function ReportView({
           </div>
         </Section>
       )}
+      </Panel>
 
       {/* Money */}
+      <Panel active={tab === "money"}>
       {(report.money.out.length > 0 || report.money.back.length > 0) && (
         <Section eyebrow="The numbers" title="What you'll pay, what you can claim">
           <div className="grid md:grid-cols-2 gap-4">
             <div className="rounded-lg border border-rule bg-paper-raised p-5">
               <p className="eyebrow text-ink-faint mb-3">Money out</p>
-              <ul className="space-y-3">
+              <ul className="space-y-4">
                 {report.money.out.map((m, i) => (
                   <li key={i} className="text-sm">
-                    <div className="flex justify-between gap-3 items-baseline">
-                      <span className="font-medium">{m.label}</span>
-                      <span className="font-semibold tabular-nums shrink-0">{m.amount}</span>
+                    <div>
+                      <span className="font-medium block">{m.label}</span>
+                      <span
+                        className={`block mt-0.5 ${
+                          m.amount.length > 22
+                            ? "text-xs text-ink-faint italic"
+                            : "text-base font-semibold tabular-nums"
+                        }`}
+                      >
+                        {m.amount}
+                      </span>
                     </div>
                     <p className="text-ink-soft mt-0.5 leading-relaxed">
                       {m.detail}
@@ -168,12 +244,18 @@ export default function ReportView({
             </div>
             <div className="rounded-lg border border-gain/25 bg-gain-soft p-5">
               <p className="eyebrow text-gain mb-3">Money back</p>
-              <ul className="space-y-3">
+              <ul className="space-y-4">
                 {report.money.back.map((m, i) => (
                   <li key={i} className="text-sm">
-                    <div className="flex justify-between gap-3 items-baseline">
-                      <span className="font-medium">{m.label}</span>
-                      <span className="font-semibold tabular-nums text-gain shrink-0">
+                    <div>
+                      <span className="font-medium block">{m.label}</span>
+                      <span
+                        className={`block mt-0.5 text-gain ${
+                          m.amount.length > 22
+                            ? "text-xs italic"
+                            : "text-base font-semibold tabular-nums"
+                        }`}
+                      >
                         {m.amount}
                       </span>
                     </div>
@@ -204,8 +286,10 @@ export default function ReportView({
           )}
         </Section>
       )}
+      </Panel>
 
       {/* Steps */}
+      <Panel active={tab === "steps"}>
       <Section eyebrow="In dependency order" title="Your path to opening day">
         <ol className="relative">
           {report.steps.map((s, i) => (
@@ -261,8 +345,10 @@ export default function ReportView({
           ))}
         </ol>
       </Section>
+      </Panel>
 
       {/* Neighborhood agent */}
+      <Panel active={tab === "hood"}>
       {neighborhood && (
         <Section eyebrow="Second agent · the open web" title={`Trading on this block — ${neighborhood.area}`}>
           <div className="rounded-lg border border-rule bg-paper-raised p-5">
@@ -320,8 +406,10 @@ export default function ReportView({
           </div>
         </Section>
       )}
+      </Panel>
 
       {/* Agencies */}
+      <Panel active={tab === "agencies"}>
       <Section eyebrow="Who has power over you" title="The agencies involved">
         <div className="grid md:grid-cols-2 gap-3">
           {report.agencies.map((a, i) => (
@@ -344,8 +432,10 @@ export default function ReportView({
           ))}
         </div>
       </Section>
+      </Panel>
 
       {/* Landlord questions */}
+      <Panel active={tab === "questions"}>
       {report.landlordQuestions.length > 0 && (
         <Section eyebrow="Take this to the negotiation" title="Ask your landlord">
           <ol className="rounded-lg border border-rule bg-paper-raised divide-y divide-rule overflow-hidden">
@@ -358,8 +448,10 @@ export default function ReportView({
           </ol>
         </Section>
       )}
+      </Panel>
 
       {/* Unknowns */}
+      <Panel active={tab === "gaps"}>
       {report.unknowns.length > 0 && (
         <Section eyebrow="Honest gaps" title="Not confirmed in retrieved sources">
           <ul className="rounded-lg border border-warn/25 bg-warn-soft p-5 space-y-2">
@@ -372,8 +464,10 @@ export default function ReportView({
           </ul>
         </Section>
       )}
+      </Panel>
 
       {/* Sources */}
+      <Panel active={tab === "sources"}>
       <Section eyebrow="Everything above is cited" title="Sources">
         <ol className="space-y-2">
           {sources.map((s, i) => (
@@ -397,6 +491,8 @@ export default function ReportView({
           ))}
         </ol>
       </Section>
+      </Panel>
+      </div>
     </article>
   );
 }
