@@ -10,6 +10,10 @@ const fraunces = Fraunces({
 });
 
 export const metadata: Metadata = {
+  icons: {
+    icon: [{ url: "/brand/ada-mark.svg", type: "image/svg+xml" }],
+    apple: [{ url: "/brand/ada-badge.svg" }],
+  },
   title: "Before You Sign — Seattle",
   description:
     "Every agency, permit and cost between you and opening day in Seattle — retrieved live from official sources, before you sign the lease.",

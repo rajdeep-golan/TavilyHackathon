@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import Avatar, { type AvatarMode } from "./Avatar";
+import AdaFace, { type AdaMode } from "./AdaFace";
 import { speak, stopSpeaking, warmVoices } from "@/lib/speech";
 
 interface RecognitionLike extends EventTarget {
@@ -157,7 +157,7 @@ export default function VoiceIntake({
     }
   }, [listening, running, heard, parse]);
 
-  const mode: AvatarMode = listening
+  const mode: AdaMode = listening
     ? "listening"
     : speaking
       ? "speaking"
@@ -191,7 +191,7 @@ export default function VoiceIntake({
           aria-label={listening ? "Stop listening" : "Speak to Ada"}
           className="shrink-0 rounded-full transition-transform hover:scale-[1.04] active:scale-100 disabled:opacity-50 disabled:hover:scale-100 focus:outline-none focus-visible:ring-4 focus-visible:ring-accent/25"
         >
-          <Avatar mode={mode} size={96} />
+          <AdaFace mode={mode} size={96} />
         </button>
 
         <div className="min-w-0 flex-1">

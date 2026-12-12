@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Ada mark">
+  <defs>
+    <radialGradient id="m" cx="32%" cy="24%" r="86%">
+      <stop offset="0%" stop-color="#31847c"/>
+      <stop offset="60%" stop-color="#1d5b56"/>
+      <stop offset="100%" stop-color="#0c2f2c"/>
+    </radialGradient>
+    <clipPath id="mc"><circle cx="32" cy="32" r="32"/></clipPath>
+  </defs>
+  <circle cx="32" cy="32" r="32" fill="url(#m)"/>
+  <g clip-path="url(#mc)">
+    <!-- shoulders -->
+    <path d="M32 50c-9 0-16 4-20 9-2 3-3 5-4 9h48c-1-4-2-6-4-9-4-5-11-9-20-9z" fill="#0d3936"/>
+    <path d="M32 50l-5 7 5 11 5-11z" fill="#f7f5f1"/>
+    <!-- hair back -->
+    <path d="M32 8c-11 0-19 9-19 21 0 9 1 16 2 20 1 2 3 2 3-1 0-7 0-13 1-17 2-5 6-8 13-8s11 3 13 8c1 4 1 10 1 17 0 3 2 3 3 1 1-4 2-11 2-20 0-12-8-21-19-21z" fill="#14161b"/>
+    <!-- neck -->
+    <path d="M27 42h10v9c0 3-10 3-10 0z" fill="#cf9168"/>
+    <!-- face -->
+    <ellipse cx="32" cy="31" rx="15.5" ry="17" fill="#f0c49c"/>
+    <!-- fringe -->
+    <path d="M32 8c-11 0-19 9-19 21 0 2 0 4 1 6 1-9 2-14 6-17 3-2 7-3 12-3s9 1 12 3c4 3 5 8 6 17 1-2 1-4 1-6 0-12-8-21-19-21z" fill="#1f232b"/>
+    <!-- glasses: bold enough to survive 24px -->
+    <g fill="#15171c">
+      <rect x="18" y="27" width="12" height="10" rx="5"/>
+      <rect x="34" y="27" width="12" height="10" rx="5"/>
+      <rect x="29" y="31" width="6" height="2.4" rx="1.2"/>
+    </g>
+    <circle cx="24" cy="32" r="2.4" fill="#f0c49c"/>
+    <circle cx="40" cy="32" r="2.4" fill="#f0c49c"/>
+    <circle cx="24" cy="32" r="1.5" fill="#15171c"/>
+    <circle cx="40" cy="32" r="1.5" fill="#15171c"/>
+    <!-- smile -->
+    <path d="M28 41c2 3 6 3 8 0" stroke="#a2603c" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+  </g>
+</svg>

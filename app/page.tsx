@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import ReportView from "@/components/ReportView";
+import AdaFace from "@/components/AdaFace";
 import VoiceIntake from "@/components/VoiceIntake";
 import BriefingPlayer from "@/components/BriefingPlayer";
 import { stopSpeaking } from "@/lib/speech";
@@ -137,7 +138,10 @@ export default function Home() {
     <main className="relative z-10 flex-1 w-full max-w-3xl mx-auto px-5 py-12 md:py-16">
       {/* Masthead */}
       <header className="no-print">
-        <p className="eyebrow text-accent">Seattle · before you sign the lease</p>
+        <div className="flex items-center gap-3">
+          <AdaFace mode="idle" size={40} />
+          <p className="eyebrow text-accent">Seattle · before you sign the lease</p>
+        </div>
         <h1 className="display text-4xl md:text-[3.25rem] leading-[1.05] mt-3">
           Know every permit, agency
           <br className="hidden md:block" /> and cost first.

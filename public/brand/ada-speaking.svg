@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240" role="img" aria-label="Ada, speaking">
+  <defs>
+    <radialGradient id="bg" cx="32%" cy="24%" r="86%">
+      <stop offset="0%" stop-color="#31847c"/>
+      <stop offset="55%" stop-color="#1d5b56"/>
+      <stop offset="100%" stop-color="#0c2f2c"/>
+    </radialGradient>
+    <linearGradient id="hairBack" x1="0.1" y1="0" x2="0.7" y2="1">
+      <stop offset="0%" stop-color="#2b2f3a"/>
+      <stop offset="100%" stop-color="#121419"/>
+    </linearGradient>
+    <linearGradient id="hairTop" x1="0.15" y1="0" x2="0.75" y2="1">
+      <stop offset="0%" stop-color="#3a3f4d"/>
+      <stop offset="100%" stop-color="#1b1e25"/>
+    </linearGradient>
+    <linearGradient id="skin" x1="0.25" y1="0" x2="0.8" y2="1">
+      <stop offset="0%" stop-color="#f4cba5"/>
+      <stop offset="100%" stop-color="#d9a176"/>
+    </linearGradient>
+    <linearGradient id="jacket" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#2a736b"/>
+      <stop offset="100%" stop-color="#11403b"/>
+    </linearGradient>
+    <clipPath id="badge"><circle cx="120" cy="120" r="116"/></clipPath>
+  </defs>
+
+  <circle cx="120" cy="120" r="116" fill="url(#bg)"/>
+
+  <g clip-path="url(#badge)">
+    <circle cx="120" cy="110" r="84" fill="#ffffff" opacity="0.05"/>
+
+    <!-- shoulders: wide, filling the lower badge -->
+    <path d="M120 168c-29 0-51 10-66 24-15 14-23 32-26 56h184c-3-24-11-42-26-56-15-14-37-24-66-24z" fill="url(#jacket)"/>
+
+    <!-- hair: back mass with full, rounded locks -->
+    <path d="M120 44c-34 0-56 26-56 62 0 24 2 42 6 55 1 4 4 6 8 5 4-1 6-4 6-8 0-20-1-36 2-48 4-15 16-24 34-24s30 9 34 24c3 12 2 28 2 48 0 4 2 7 6 8 4 1 7-1 8-5 4-13 6-31 6-55 0-36-22-62-56-62z" fill="url(#hairBack)"/>
+
+    <!-- neck -->
+    <path d="M103 138h34v28c0 10-34 10-34 0z" fill="#cf9168"/>
+    <path d="M103 138h34v9c-7 7-27 7-34 0z" fill="#b87c56" opacity="0.65"/>
+
+    <!-- shirt: clean V-neck -->
+    <path d="M120 200l-19-31c6-2 12-3 19-3s13 1 19 3z" fill="#f7f5f1"/>
+    <!-- blazer lapels -->
+    <path d="M101 169l19 31-11 9-24-33c5-3 10-5 16-7z" fill="#35897f"/>
+    <path d="M139 169l-19 31 11 9 24-33c-5-3-10-5-16-7z" fill="#35897f"/>
+
+    <!-- ears -->
+    <ellipse cx="74" cy="112" rx="7.5" ry="11" fill="#dba57c"/>
+    <ellipse cx="166" cy="112" rx="7.5" ry="11" fill="#dba57c"/>
+
+    <!-- face -->
+    <ellipse cx="120" cy="106" rx="45" ry="49" fill="url(#skin)"/>
+    <ellipse cx="96" cy="124" rx="10" ry="6.5" fill="#df8d67" opacity="0.28"/>
+    <ellipse cx="144" cy="124" rx="10" ry="6.5" fill="#df8d67" opacity="0.28"/>
+
+    <!-- fringe -->
+    <path d="M120 44c-32 0-55 24-55 56 0 7 1 13 3 19 1-26 6-41 16-48 9-6 21-9 36-9s27 3 36 9c10 7 15 22 16 48 2-6 3-12 3-19 0-32-23-56-55-56z" fill="url(#hairTop)"/>
+    <path d="M120 47c-20 0-37 11-45 29 11-12 27-18 45-18s34 6 45 18c-8-18-25-29-45-29z" fill="#555c6d" opacity="0.3"/>
+
+    <!-- brows -->
+    <path d="M94 93c6-4 15-4 20-1" stroke="#15171c" stroke-width="4.2" stroke-linecap="round" fill="none" opacity="0.9"/>
+    <path d="M126 92c5-3 14-3 20 1" stroke="#15171c" stroke-width="4.2" stroke-linecap="round" fill="none" opacity="0.9"/>
+
+    <!-- glasses -->
+    <g fill="none" stroke="#15171c" stroke-width="3.6" opacity="0.95">
+      <rect x="85" y="101" width="31" height="25" rx="11.5"/>
+      <rect x="124" y="101" width="31" height="25" rx="11.5"/>
+      <path d="M116 111.5h8" stroke-linecap="round"/>
+      <path d="M85 109l-11-2M155 109l11-2" stroke-linecap="round"/>
+    </g>
+    <rect x="85" y="101" width="31" height="25" rx="11.5" fill="#ffffff" opacity="0.12"/>
+    <rect x="124" y="101" width="31" height="25" rx="11.5" fill="#ffffff" opacity="0.12"/>
+
+    <!-- eyes -->
+    <circle cx="100.5" cy="113.5" r="4.9" fill="#15171c"/>
+    <circle cx="139.5" cy="113.5" r="4.9" fill="#15171c"/>
+    <circle cx="102.2" cy="111.6" r="1.8" fill="#ffffff"/>
+    <circle cx="141.2" cy="111.6" r="1.8" fill="#ffffff"/>
+
+    <!-- smile -->
+    <path d="M108 131c6 11 18 11 24 0z" fill="#8a4a2c"/>
+    <path d="M110.5 132.5h19" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>
+<!-- document, fully inside the badge -->
+    <g transform="translate(140 150) rotate(-8)">
+      <rect x="2" y="3" width="45" height="55" rx="5" fill="#07211f" opacity="0.32"/>
+      <rect x="0" y="0" width="45" height="55" rx="5" fill="#fffefb"/>
+      <path d="M9 13h27M9 23h27M9 33h17" stroke="#9aa1ae" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="32" cy="41" r="12.5" fill="#1f5e36"/>
+      <path d="M26.5 41.5l4.2 4.2 7.6-8.4" stroke="#ffffff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+    </g>
+    <g fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round" opacity="0.75">
+      <path d="M196 100a22 22 0 010 40"/><path d="M208 90a36 36 0 010 60"/>
+    </g>
+  </g>
+
+  <circle cx="120" cy="120" r="114.5" fill="none" stroke="#ffffff" stroke-width="3" opacity="0.2"/>
+</svg>

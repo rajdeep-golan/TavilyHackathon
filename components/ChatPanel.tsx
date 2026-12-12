@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import Avatar from "./Avatar";
+import AdaFace from "./AdaFace";
 import { speak, stopSpeaking } from "@/lib/speech";
 import type { Report, Source } from "@/lib/schema";
 
@@ -207,7 +207,7 @@ export default function ChatPanel({
   return (
     <div className="no-print rounded-xl border border-rule bg-paper-raised overflow-hidden">
       <div className="flex items-center gap-3 px-5 py-4 border-b border-rule bg-paper">
-        <Avatar mode={busy ? "thinking" : listening ? "listening" : "idle"} size={44} />
+        <AdaFace mode={busy ? "thinking" : listening ? "listening" : "idle"} size={44} />
         <div className="min-w-0">
           <p className="font-semibold text-[15px] leading-tight">Keep talking to Ada</p>
           <p className="text-xs text-ink-faint mt-0.5">
@@ -259,7 +259,7 @@ export default function ChatPanel({
             ) : (
               <div key={i} className="flex gap-3">
                 <div className="shrink-0 pt-0.5">
-                  <Avatar mode="idle" size={30} />
+                  <AdaFace mode="idle" size={30} />
                 </div>
                 <div className="min-w-0 flex-1">
                   {m.searched && m.searched.length > 0 && (
@@ -277,7 +277,7 @@ export default function ChatPanel({
 
           {busy && (
             <div className="flex gap-3 items-center">
-              <Avatar mode="thinking" size={30} />
+              <AdaFace mode="thinking" size={30} />
               <p className="text-sm text-ink-faint">
                 {searching ? (
                   <>

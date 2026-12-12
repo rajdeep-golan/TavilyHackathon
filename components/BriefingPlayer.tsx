@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import Avatar from "./Avatar";
+import AdaFace from "./AdaFace";
 import { speak, stopSpeaking } from "@/lib/speech";
 import type { Report } from "@/lib/schema";
 
@@ -100,7 +100,7 @@ export default function BriefingPlayer({
 
       <div className="p-6 md:p-8 flex gap-6 items-center min-h-[210px]">
         <div className="hidden sm:block">
-          <Avatar mode={playing ? "speaking" : done ? "idle" : "thinking"} size={104} />
+          <AdaFace mode={playing ? "speaking" : done ? "idle" : "thinking"} size={104} />
         </div>
 
         <div className="min-w-0 flex-1">
