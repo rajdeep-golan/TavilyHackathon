@@ -134,6 +134,7 @@ Run after every phase — do not advance on an unverified phase.
 - [x] Voice input parsed into both concept and address by Claude
 - [x] Follow-up chat (/api/chat) with Tavily exposed to Claude as a real tool
 - [x] Tabbed report sections; currency symbols; agency website links
+- [x] Deployed to Vercel (Hobby/free) — see `docs/DEPLOY.md`
 - [ ] Demo rehearsed
 
 ## Remaining tasks
@@ -144,6 +145,12 @@ Run after every phase — do not advance on an unverified phase.
 4. Money section (Addendum A) — **first thing cut if time runs short**
 5. Print styles, error states, three presets
 6. `npm run build`, rehearse demo under 2 minutes
+
+## Deployment
+
+Live: **https://before-you-sign-ten.vercel.app** (Vercel Hobby, project
+`rajdeeps-projects-92061b70/before-you-sign`). Both keys are Vercel Secrets on
+Production and Preview. Redeploy with `vercel --prod`. Full notes: `docs/DEPLOY.md`.
 
 ## Notes
 
